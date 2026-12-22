@@ -1,0 +1,58 @@
+
+[
+  {
+    "id": "tribe_001",
+    "name": "امپراتوری شیران",
+    "symbol": "🦁",
+    "description": "قبیله‌ای قدرتمند با تمرکز بر مدیریت و اقتدار.",
+    "ownerId": null,
+    "members": [],
+    "capacity": 50,
+    "level": 1,
+    "createdAt": null
+  },
+  {
+    "id": "tribe_002",
+    "name": "اتحاد عقاب‌ها",
+    "symbol": "🦅",
+    "description": "قبیله‌ای متحد با تمرکز بر دیپلماسی و همکاری.",
+    "ownerId": null,
+    "members": [],
+    "capacity": 50,
+    "level": 1,
+    "createdAt": null
+  },
+  {
+    "id": "tribe_003",
+    "name": "فرمانروایان دریا",
+    "symbol": "⚓",
+    "description": "قبیله‌ای فعال در تجارت و اقتصاد دریایی.",
+    "ownerId": null,
+    "members": [],
+    "capacity": 50,
+    "level": 1,
+    "createdAt": null
+  },
+  {
+    "id": "tribe_004",
+    "name": "نگهبانان جهان",
+    "symbol": "🛡️",
+    "description": "قبیله‌ای با تمرکز بر امنیت و دفاع بازی‌محور.",
+    "ownerId": null,
+    "members": [],
+    "capacity": 50,
+    "level": 1,
+    "createdAt": null
+  },
+  {
+    "id": "tribe_005",
+    "name": "معماران آینده",
+    "symbol": "🏛️",
+    "description": "قبیله‌ای متخصص در صنعت، پژوهش و فناوری.",
+    "ownerId": null,
+    "members": [],
+    "capacity": 50,
+    "level": 1,
+    "createdAt": null
+  }
+]
