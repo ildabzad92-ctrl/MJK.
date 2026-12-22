@@ -1,0 +1,682 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>MJK | مرکز فرماندهی</title>
+
+<style>
+:root {
+  --bg:#0c1422;
+  --panel:#152238;
+  --panel2:#1b2b43;
+  --gold:#e9bd62;
+  --text:#f5f7fb;
+  --muted:#9eacc0;
+  --border:#2b3d56;
+  --green:#64d69a;
+  --red:#ff8585;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Tahoma,Arial,sans-serif;
+}
+button,select,input{font:inherit}
+button{cursor:pointer}
+.layout{min-height:100vh;display:flex}
+.sidebar{
+  width:245px;
+  background:#111d30;
+  border-left:1px solid var(--border);
+  padding:24px 16px;
+  flex-shrink:0;
+}
+.logo{
+  color:var(--gold);
+  font-size:30px;
+  font-weight:bold;
+  text-align:center;
+  margin-bottom:8px;
+  letter-spacing:3px;
+}
+.subtitle{text-align:center;color:var(--muted);font-size:12px;margin-bottom:30px}
+.nav button{
+  width:100%;
+  padding:14px;
+  margin:5px 0;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:var(--text);
+  text-align:right;
+}
+.nav button:hover,.nav button.active{
+  background:var(--panel2);
+  border-color:var(--border);
+  color:var(--gold);
+}
+.main{flex:1;min-width:0;padding:24px}
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:25px;
+}
+.topbar h1{font-size:22px;margin:0}
+.user-info{color:var(--muted);font-size:13px}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:20px;
+  margin-bottom:20px;
+}
+.hero{
+  background:linear-gradient(120deg,#243a57,#17253a);
+  border:1px solid #52617a;
+  border-radius:18px;
+  padding:25px;
+  margin-bottom:20px;
+}
+.hero h2{color:var(--gold);margin:0 0 12px}
+.hero p{color:#c4cede;line-height:2;margin:0}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+  margin-bottom:20px;
+}
+.stat{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:18px;
+}
+.stat small{color:var(--muted)}
+.stat strong{display:block;color:var(--gold);font-size:23px;margin-top:12px}
+.section-title{font-size:17px;color:var(--gold);margin:0 0 16px}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:15px;
+}
+.card{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+}
+.card h3{margin:0 0 10px;font-size:16px}
+.card p{color:var(--muted);font-size:13px;line-height:1.9}
+.btn{
+  border:0;
+  border-radius:9px;
+  padding:11px 15px;
+  background:var(--gold);
+  color:#172033;
+  font-weight:bold;
+}
+.btn.secondary{
+  background:#293d58;color:white;border:1px solid #52617a;
+}
+.btn.danger{background:#713b46;color:white}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+select,input{
+  width:100%;
+  background:#0e1929;
+  color:white;
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:12px;
+  margin:8px 0 12px;
+}
+label{font-size:13px;color:var(--muted)}
+.message{font-size:13px;line-height:1.8;margin-top:12px}
+.success{color:var(--green)}
+.error{color:var(--red)}
+.hidden{display:none!important}
+.item{
+  padding:13px 0;
+  border-bottom:1px solid var(--border);
+}
+.item:last-child{border:0}
+.item strong{display:block;margin-bottom:7px}
+.item small{color:var(--muted)}
+.empty{color:var(--muted);font-size:13px;line-height:2}
+.footer{text-align:center;color:#718096;font-size:12px;padding:25px}
+@media(max-width:850px){
+ .layout{display:block}
+ .sidebar{width:100%;padding:12px}
+ .logo{font-size:23px}
+ .subtitle{margin-bottom:12px}
+ .nav{display:flex;overflow-x:auto;gap:5px}
+ .nav button{white-space:nowrap;width:auto;min-width:max-content}
+ .main{padding:15px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){
+ .grid{grid-template-columns:1fr}
+ .topbar h1{font-size:17px}
+ .panel{padding:15px}
+ .hero{padding:19px}
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="logo">MJK</div>
+  <div class="subtitle">جهان قدرت‌ها</div>
+
+  <nav class="nav">
+    <button class="active" onclick="showSection('home',this)">🏠 داشبورد</button>
+    <button onclick="showSection('country',this)">🌍 کشور من</button>
+    <button onclick="showSection('tribes',this)">⚔️ قبیله‌ها</button>
+    <button onclick="showSection('economy',this)">🏭 اقتصاد</button>
+    <button onclick="showSection('missions',this)">🎯 مأموریت‌ها</button>
+    <button onclick="showSection('profile',this)">👤 پروفایل</button>
+  </nav>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <div>
+    <h1>مرکز فرماندهی</h1>
+    <div class="user-info" id="welcome">در حال دریافت اطلاعات...</div>
+  </div>
+  <button class="btn danger" onclick="logout()">خروج</button>
+</header>
+
+<section id="home" class="section">
+  <div class="hero">
+    <h2>به جهان قدرت‌ها خوش آمدی</h2>
+    <p>
+      سرنوشت کشور خود را مدیریت کن، اقتصاد بساز،
+      در مأموریت‌ها شرکت کن و جایگاه خود را در جهان ارتقا بده.
+    </p>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <small>موجودی بازیکن</small>
+      <strong id="coins">۰</strong>
+    </div>
+    <div class="stat">
+      <small>کشور من</small>
+      <strong id="countryStat">نداری</strong>
+    </div>
+    <div class="stat">
+      <small>قبیله من</small>
+      <strong id="tribeStat">نداری</strong>
+    </div>
+    <div class="stat">
+      <small>وضعیت حساب</small>
+      <strong id="vipStat">عادی</strong>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title">فعالیت‌های جهان</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>🌍 انتخاب کشور</h3>
+        <p>کشور خود را انتخاب کن و مدیریت آن را آغاز کن.</p>
+        <button class="btn" onclick="showSection('country')">ورود</button>
+      </div>
+      <div class="card">
+        <h3>🏭 اقتصاد و صنعت</h3>
+        <p>خزانه و کارخانه‌های کشور خود را مدیریت کن.</p>
+        <button class="btn" onclick="showSection('economy')">ورود</button>
+      </div>
+      <div class="card">
+        <h3>⚔️ قبیله‌ها</h3>
+        <p>یک قبیله پیدا کن و به آن ملحق شو.</p>
+        <button class="btn" onclick="showSection('tribes')">ورود</button>
+      </div>
+      <div class="card">
+        <h3>🎯 مأموریت‌ها</h3>
+        <p>مأموریت‌های موجود را مشاهده و دریافت کن.</p>
+        <button class="btn" onclick="showSection('missions')">ورود</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="country" class="section hidden">
+  <div class="panel">
+    <h2 class="section-title">🌍 کشور من</h2>
+    <div id="myCountry" class="empty">در حال بارگذاری...</div>
+  </div>
+
+  <div class="panel" id="countryPicker">
+    <h2 class="section-title">انتخاب کشور</h2>
+    <p class="empty">یک کشور آزاد را انتخاب کن. هر بازیکن فقط یک کشور می‌تواند داشته باشد.</p>
+    <label for="countrySelect">کشور موردنظر</label>
+    <select id="countrySelect">
+      <option value="">در حال دریافت کشورها...</option>
+    </select>
+    <button class="btn" onclick="selectCountry()">ثبت انتخاب کشور</button>
+    <div id="countryMessage" class="message"></div>
+  </div>
+</section>
+
+<section id="tribes" class="section hidden">
+  <div class="panel">
+    <h2 class="section-title">⚔️ قبیله‌های جهان</h2>
+    <div id="tribeList" class="empty">در حال بارگذاری...</div>
+  </div>
+</section>
+
+<section id="economy" class="section hidden">
+  <div class="panel">
+    <h2 class="section-title">🏭 اقتصاد کشور</h2>
+    <div id="economyInfo" class="empty">در حال بارگذاری...</div>
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title">ساخت کارخانه</h2>
+    <label for="factoryName">نام کارخانه</label>
+    <input id="factoryName" maxlength="40" placeholder="مثلاً کارخانه فولاد">
+    <label for="factoryType">نوع کارخانه</label>
+    <select id="factoryType">
+      <option value="steel">فولاد</option>
+      <option value="food">مواد غذایی</option>
+      <option value="electronics">الکترونیک</option>
+      <option value="vehicles">خودروسازی</option>
+      <option value="energy">انرژی</option>
+      <option value="textile">نساجی</option>
+    </select>
+    <button class="btn" onclick="createFactory()">ساخت کارخانه</button>
+    <div id="factoryMessage" class="message"></div>
+  </div>
+
+  <div class="panel">
+    <h2 class="section-title">تنظیم مالیات</h2>
+    <label for="taxRate">نرخ مالیات (صفر تا ۵۰ درصد)</label>
+    <input id="taxRate" type="number" min="0" max="50" value="10">
+    <button class="btn" onclick="changeTax()">ثبت نرخ مالیات</button>
+    <div id="taxMessage" class="message"></div>
+  </div>
+</section>
+
+<section id="missions" class="section hidden">
+  <div class="panel">
+    <h2 class="section-title">🎯 مأموریت‌های جهان</h2>
+    <div id="missionList" class="empty">در حال بارگذاری...</div>
+  </div>
+</section>
+
+<section id="profile" class="section hidden">
+  <div class="panel">
+    <h2 class="section-title">👤 پروفایل بازیکن</h2>
+    <div id="profileInfo" class="empty">در حال دریافت اطلاعات...</div>
+  </div>
+</section>
+
+<div id="globalMessage" class="message"></div>
+<footer class="footer">MJK Strategy Game | جهان قدرت‌ها</footer>
+</main>
+</div>
+
+<script>
+let currentUser = null;
+let countries = [];
+let tribes = [];
+
+const $ = id => document.getElementById(id);
+
+function number(value) {
+  return Number(value || 0).toLocaleString("fa-IR");
+}
+
+function message(id,text,success=false) {
+  const el=$(id);
+  el.textContent=text;
+  el.className="message "+(success?"success":"error");
+}
+
+async function api(url,options={}) {
+  const response=await fetch(url,{
+    credentials:"same-origin",
+    ...options,
+    headers:{
+      ...(options.body?{"Content-Type":"application/json"}:{}),
+      ...(options.headers||{})
+    }
+  });
+
+  let data={};
+  try{data=await response.json()}catch{}
+
+  if(!response.ok) {
+    if(response.status===401) {
+      location.href="/login.html";
+    }
+    throw new Error(data.message||data.error||"ارتباط با سرور ناموفق بود.");
+  }
+  return data;
+}
+
+function showSection(id,button) {
+  document.querySelectorAll(".section").forEach(section=>{
+    section.classList.add("hidden");
+  });
+  $(id).classList.remove("hidden");
+
+  document.querySelectorAll(".nav button").forEach(item=>{
+    item.classList.remove("active");
+  });
+  if(button) button.classList.add("active");
+
+  if(id==="country") loadCountries();
+  if(id==="tribes") loadTribes();
+  if(id==="economy") loadEconomy();
+  if(id==="missions") loadMissions();
+  if(id==="profile") loadProfile();
+}
+
+async function loadUser() {
+  try {
+    const result=await api("/api/auth/me");
+    currentUser=result.user;
+
+    $("welcome").textContent="خوش آمدی، "+currentUser.displayName;
+    $("coins").textContent=number(currentUser.coins);
+    $("countryStat").textContent=currentUser.countryId?"انتخاب شده":"نداری";
+    $("tribeStat").textContent=currentUser.tribeId?"عضو هستی":"نداری";
+    $("vipStat").textContent=currentUser.vip?"VIP":"عادی";
+
+    if(!currentUser.countryId) {
+      $("myCountry").textContent="هنوز کشوری انتخاب نکرده‌ای.";
+    }
+
+    loadCountries();
+  } catch(error) {
+    $("welcome").textContent=error.message;
+  }
+}
+
+async function loadCountries() {
+  try {
+    const result=await api("/api/countries");
+    countries=result.countries||[];
+
+    const select=$("countrySelect");
+    select.innerHTML='<option value="">انتخاب کن...</option>';
+
+    countries.forEach(country=>{
+      const option=document.createElement("option");
+      option.value=country.id;
+      option.textContent=
+        (country.flag||"🌍")+" "+country.name+
+        (country.ownerId?" — دارای بازیکن":" — آزاد");
+      option.disabled=Boolean(country.ownerId);
+      select.appendChild(option);
+    });
+
+    if(currentUser && currentUser.countryId) {
+      const mine=countries.find(c=>c.id===currentUser.countryId);
+      $("myCountry").textContent=mine
+        ? (mine.flag||"🌍")+" "+mine.name
+        : "کشور انتخاب‌شده پیدا نشد.";
+      $("countryPicker").classList.add("hidden");
+    } else {
+      $("countryPicker").classList.remove("hidden");
+    }
+  } catch(error) {
+    $("myCountry").textContent=error.message;
+  }
+}
+
+async function selectCountry() {
+  const countryId=$("countrySelect").value;
+  if(!countryId) return message("countryMessage","ابتدا یک کشور انتخاب کن.");
+
+  try {
+    const result=await api("/api/countries/select",{
+      method:"POST",
+      body:JSON.stringify({countryId})
+    });
+    message("countryMessage",result.message||"کشور انتخاب شد.",true);
+    await loadUser();
+    await loadCountries();
+  } catch(error) {
+    message("countryMessage",error.message);
+  }
+}
+
+async function loadTribes() {
+  try {
+    const result=await api("/api/tribes");
+    tribes=result.tribes||[];
+    const list=$("tribeList");
+    list.innerHTML="";
+
+    if(!tribes.length) {
+      list.textContent="هنوز قبیله‌ای ساخته نشده است.";
+      return;
+    }
+
+    tribes.forEach(tribe=>{
+      const card=document.createElement("div");
+      card.className="item";
+
+      const title=document.createElement("strong");
+      title.textContent=tribe.name;
+
+      const desc=document.createElement("small");
+      desc.textContent=(tribe.description||"بدون توضیحات")+
+        " | اعضا: "+number(tribe.memberCount);
+
+      card.append(title,desc);
+
+      if(!currentUser.tribeId) {
+        const btn=document.createElement("button");
+        btn.className="btn";
+        btn.textContent="عضویت در قبیله";
+        btn.style.marginTop="12px";
+        btn.onclick=()=>joinTribe(tribe.id);
+        card.appendChild(btn);
+      } else if(currentUser.tribeId===tribe.id) {
+        const tag=document.createElement("p");
+        tag.className="success";
+        tag.textContent="قبیله فعلی شما";
+        card.appendChild(tag);
+      }
+
+      list.appendChild(card);
+    });
+  } catch(error) {
+    $("tribeList").textContent=error.message;
+  }
+}
+
+async function joinTribe(tribeId) {
+  try {
+    const result=await api("/api/tribes/join",{
+      method:"POST",
+      body:JSON.stringify({tribeId})
+    });
+    alert(result.message||"عضویت انجام شد.");
+    await loadUser();
+    await loadTribes();
+  } catch(error) {
+    alert(error.message);
+  }
+}
+
+async function loadEconomy() {
+  try {
+    const result=await api("/api/economy");
+    const data=result.economy||{};
+    $("economyInfo").innerHTML="";
+
+    const values=[
+      ["خزانه",number(data.treasury)+" سکه"],
+      ["درآمد",number(data.income)],
+      ["هزینه‌ها",number(data.expenses)],
+      ["نرخ مالیات",number(data.taxRate)+"٪"],
+      ["تعداد کارخانه‌ها",number((data.factories||[]).length)]
+    ];
+
+    values.forEach(([name,value])=>{
+      const row=document.createElement("div");
+      row.className="item";
+      const strong=document.createElement("strong");
+      strong.textContent=name;
+      const small=document.createElement("small");
+      small.textContent=value;
+      row.append(strong,small);
+      $("economyInfo").appendChild(row);
+    });
+
+    $("taxRate").value=data.taxRate??10;
+
+    (data.factories||[]).forEach(factory=>{
+      const row=document.createElement("div");
+      row.className="item";
+      row.textContent="🏭 "+factory.name+" — سطح "+number(factory.level);
+      $("economyInfo").appendChild(row);
+    });
+  } catch(error) {
+    $("economyInfo").textContent=error.message;
+  }
+}
+
+async function createFactory() {
+  const name=$("factoryName").value.trim();
+  const type=$("factoryType").value;
+
+  try {
+    const result=await api("/api/economy/factories",{
+      method:"POST",
+      body:JSON.stringify({name,type})
+    });
+    message("factoryMessage",result.message||"کارخانه ساخته شد.",true);
+    $("factoryName").value="";
+    loadEconomy();
+  } catch(error) {
+    message("factoryMessage",error.message);
+  }
+}
+
+async function changeTax() {
+  const taxRate=Number($("taxRate").value);
+
+  try {
+    const result=await api("/api/economy/tax",{
+      method:"PATCH",
+      body:JSON.stringify({taxRate})
+    });
+    message("taxMessage",result.message||"مالیات تغییر کرد.",true);
+    loadEconomy();
+  } catch(error) {
+    message("taxMessage",error.message);
+  }
+}
+
+async function loadMissions() {
+  try {
+    const result=await api("/api/missions");
+    const list=$("missionList");
+    list.innerHTML="";
+
+    if(!result.missions?.length) {
+      list.textContent="مأموریتی وجود ندارد.";
+      return;
+    }
+
+    result.missions.forEach(mission=>{
+      const card=document.createElement("div");
+      card.className="item";
+
+      const title=document.createElement("strong");
+      title.textContent="🎯 "+mission.title;
+
+      const desc=document.createElement("p");
+      desc.textContent=mission.description||"بدون توضیحات";
+
+      const reward=document.createElement("small");
+      reward.textContent="پاداش: "+number(mission.reward)+" سکه";
+
+      card.append(title,desc,reward);
+
+      const btn=document.createElement("button");
+      btn.className="btn";
+      btn.style.marginTop="12px";
+      btn.textContent="دریافت مأموریت";
+      btn.onclick=()=>startMission(mission.id);
+      card.appendChild(btn);
+
+      list.appendChild(card);
+    });
+  } catch(error) {
+    $("missionList").textContent=error.message;
+  }
+}
+
+async function startMission(id) {
+  try {
+    const result=await api("/api/missions/start/"+encodeURIComponent(id),{
+      method:"POST",
+      body:JSON.stringify({})
+    });
+    alert(result.message||"مأموریت دریافت شد.");
+    loadMissions();
+  } catch(error) {
+    alert(error.message);
+  }
+}
+
+async function loadProfile() {
+  try {
+    const result=await api("/api/profile");
+    const profile=result.profile;
+    $("profileInfo").innerHTML="";
+
+    const values=[
+      ["نام نمایشی",profile.displayName],
+      ["نام کاربری",profile.username],
+      ["ایمیل",profile.email],
+      ["نقش",profile.role],
+      ["وضعیت VIP",profile.vip?"فعال":"غیرفعال"],
+      ["موجودی",number(profile.coins)+" سکه"]
+    ];
+
+    values.forEach(([name,value])=>{
+      const row=document.createElement("div");
+      row.className="item";
+      const title=document.createElement("strong");
+      title.textContent=name;
+      const detail=document.createElement("small");
+      detail.textContent=value??"—";
+      row.append(title,detail);
+      $("profileInfo").appendChild(row);
+    });
+  } catch(error) {
+    $("profileInfo").textContent=error.message;
+  }
+}
+
+async function logout() {
+  try {
+    await api("/api/auth/logout",{method:"POST"});
+    location.href="/login.html";
+  } catch(error) {
+    alert(error.message);
+  }
+}
+
+loadUser();
+</script>
+</body>
+</html>
