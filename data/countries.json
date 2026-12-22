@@ -1,0 +1,203 @@
+
+[
+  {
+    "id": "country_001",
+    "name": "ایران",
+    "flag": "🇮🇷",
+    "capital": "تهران",
+    "population": 85000000,
+    "resources": ["نفت", "گاز", "آهن"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_002",
+    "name": "آلمان",
+    "flag": "🇩🇪",
+    "capital": "برلین",
+    "population": 84000000,
+    "resources": ["آهن", "صنعت", "فناوری"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_003",
+    "name": "فرانسه",
+    "flag": "🇫🇷",
+    "capital": "پاریس",
+    "population": 68000000,
+    "resources": ["کشاورزی", "صنعت", "انرژی"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_004",
+    "name": "ژاپن",
+    "flag": "🇯🇵",
+    "capital": "توکیو",
+    "population": 124000000,
+    "resources": ["فناوری", "صنعت", "ماهی"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_005",
+    "name": "چین",
+    "flag": "🇨🇳",
+    "capital": "پکن",
+    "population": 1410000000,
+    "resources": ["صنعت", "آهن", "کشاورزی"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_006",
+    "name": "روسیه",
+    "flag": "🇷🇺",
+    "capital": "مسکو",
+    "population": 144000000,
+    "resources": ["نفت", "گاز", "آهن"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_007",
+    "name": "آمریکا",
+    "flag": "🇺🇸",
+    "capital": "واشنگتن",
+    "population": 334000000,
+    "resources": ["فناوری", "کشاورزی", "انرژی"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_008",
+    "name": "بریتانیا",
+    "flag": "🇬🇧",
+    "capital": "لندن",
+    "population": 68000000,
+    "resources": ["صنعت", "فناوری", "انرژی"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_009",
+    "name": "ترکیه",
+    "flag": "🇹🇷",
+    "capital": "آنکارا",
+    "population": 85000000,
+    "resources": ["کشاورزی", "صنعت", "معدن"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_010",
+    "name": "عربستان سعودی",
+    "flag": "🇸🇦",
+    "capital": "ریاض",
+    "population": 36000000,
+    "resources": ["نفت", "گاز", "انرژی"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_011",
+    "name": "هند",
+    "flag": "🇮🇳",
+    "capital": "دهلی نو",
+    "population": 1420000000,
+    "resources": ["کشاورزی", "فناوری", "صنعت"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_012",
+    "name": "ایتالیا",
+    "flag": "🇮🇹",
+    "capital": "رم",
+    "population": 59000000,
+    "resources": ["صنعت", "کشاورزی", "گردشگری"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_013",
+    "name": "کانادا",
+    "flag": "🇨🇦",
+    "capital": "اتاوا",
+    "population": 40000000,
+    "resources": ["چوب", "نفت", "آهن"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_014",
+    "name": "برزیل",
+    "flag": "🇧🇷",
+    "capital": "برازیلیا",
+    "population": 216000000,
+    "resources": ["کشاورزی", "آهن", "انرژی"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_015",
+    "name": "استرالیا",
+    "flag": "🇦🇺",
+    "capital": "کانبرا",
+    "population": 27000000,
+    "resources": ["آهن", "طلا", "انرژی"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_016",
+    "name": "کره جنوبی",
+    "flag": "🇰🇷",
+    "capital": "سئول",
+    "population": 52000000,
+    "resources": ["فناوری", "صنعت", "کشتی‌سازی"],
+    "ownerId": null,
+    "special": true
+  },
+  {
+    "id": "country_017",
+    "name": "مصر",
+    "flag": "🇪🇬",
+    "capital": "قاهره",
+    "population": 112000000,
+    "resources": ["کشاورزی", "انرژی", "معدن"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_018",
+    "name": "پاکستان",
+    "flag": "🇵🇰",
+    "capital": "اسلام‌آباد",
+    "population": 240000000,
+    "resources": ["کشاورزی", "گاز", "معدن"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_019",
+    "name": "امارات متحده عربی",
+    "flag": "🇦🇪",
+    "capital": "ابوظبی",
+    "population": 10000000,
+    "resources": ["نفت", "گاز", "تجارت"],
+    "ownerId": null,
+    "special": false
+  },
+  {
+    "id": "country_020",
+    "name": "آذربایجان",
+    "flag": "🇦🇿",
+    "capital": "باکو",
+    "population": 10000000,
+    "resources": ["نفت", "گاز", "کشاورزی"],
+    "ownerId": null,
+    "special": false
+  }
+]
