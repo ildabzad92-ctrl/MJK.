@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>ثبت‌نام | MJK</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #101827;
+      color: white;
+      font-family: Tahoma, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: #192638;
+      border: 1px solid #35465d;
+      border-radius: 18px;
+      padding: 30px;
+    }
+
+    h1 {
+      color: #e9bd62;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #aebdd0;
+      line-height: 2;
+      margin-bottom: 25px;
+      font-size: 14px;
+    }
+
+    label {
+      display: block;
+      margin: 16px 0 8px;
+      color: #dce5f0;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 9px;
+      border: 1px solid #40516a;
+      background: #101827;
+      color: white;
+      outline: none;
+      font-size: 15px;
+    }
+
+    input:focus {
+      border-color: #e9bd62;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 25px;
+      border: none;
+      border-radius: 9px;
+      background: #e9bd62;
+      color: #101827;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .message {
+      margin-top: 16px;
+      text-align: center;
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    .links {
+      text-align: center;
+      margin-top: 22px;
+      color: #aebdd0;
+      font-size: 14px;
+    }
+
+    a {
+      color: #e9bd62;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <h1>ثبت‌نام در MJK</h1>
+
+    <p class="subtitle">
+      حساب خود را بساز و وارد جهان قدرت‌ها شو.
+    </p>
+
+    <form id="registerForm">
+
+      <label for="username">نام کاربری</label>
+      <input
+        id="username"
+        name="username"
+        type="text"
+        minlength="3"
+        maxlength="24"
+        pattern="[A-Za-z0-9_]+"
+        autocomplete="username"
+        placeholder="نام کاربری انگلیسی"
+        required
+      >
+
+      <label for="displayName">نام نمایشی</label>
+      <input
+        id="displayName"
+        name="displayName"
+        type="text"
+        minlength="2"
+        maxlength="40"
+        placeholder="نام نمایشی شما"
+        required
+      >
+
+      <label for="email">ایمیل</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        placeholder="example@email.com"
+        required
+      >
+
+      <label for="password">رمز عبور</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        minlength="10"
+        maxlength="128"
+        autocomplete="new-password"
+        placeholder="حداقل ۱۰ کاراکتر"
+        required
+      >
+
+      <label for="confirmPassword">تکرار رمز عبور</label>
+      <input
+        id="confirmPassword"
+        name="confirmPassword"
+        type="password"
+        minlength="10"
+        maxlength="128"
+        autocomplete="new-password"
+        placeholder="رمز عبور را دوباره وارد کن"
+        required
+      >
+
+      <button id="submitButton" type="submit">
+        ساخت حساب کاربری
+      </button>
+
+      <p id="message" class="message" role="status"></p>
+
+    </form>
+
+    <div class="links">
+      قبلاً حساب ساخته‌ای؟
+      <a href="/login.html">ورود به حساب</a>
+    </div>
+
+    <div class="links">
+      <a href="/">بازگشت به صفحه اصلی</a>
+    </div>
+
+  </main>
+
+  <script>
+    const form = document.getElementById("registerForm");
+    const message = document.getElementById("message");
+    const button = document.getElementById("submitButton");
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const displayName = document.getElementById("displayName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+
+      message.textContent = "";
+
+      if (password !== confirmPassword) {
+        message.textContent = "رمز عبور و تکرار آن یکسان نیستند.";
+        message.style.color = "#ff8585";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "در حال ثبت‌نام...";
+
+      try {
+        const response = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            username,
+            displayName,
+            email,
+            password
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "ثبت‌نام ناموفق بود.");
+        }
+
+        message.style.color = "#78e6a0";
+        message.textContent = "حساب ساخته شد. در حال انتقال...";
+
+        setTimeout(() => {
+          window.location.href = "/game.html";
+        }, 1000);
+
+      } catch (error) {
+        message.style.color = "#ff8585";
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "ساخت حساب کاربری";
+      }
+    });
+  </script>
+
+</body>
+</html>
