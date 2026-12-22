@@ -1,0 +1,18 @@
+
+[
+  {
+    "countryId": "country_001",
+    "treasury": 100000,
+    "income": 5000,
+    "expenses": 2000,
+    "taxRate": 10,
+    "factories": [],
+    "resources": {
+      "oil": 1000,
+      "iron": 2000,
+      "food": 3000,
+      "energy": 1500
+    },
+    "lastUpdated": null
+  }
+]
