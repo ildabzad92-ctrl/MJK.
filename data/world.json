@@ -1,0 +1,16 @@
+
+{
+  "name": "جهان قدرت‌ها",
+  "season": 1,
+  "status": "active",
+  "currentEvent": null,
+  "announcements": [],
+  "globalRules": {
+    "tradingEnabled": true,
+    "diplomacyEnabled": true,
+    "missionsEnabled": true
+  },
+  "rankings": [],
+  "createdAt": null,
+  "lastUpdated": null
+}
