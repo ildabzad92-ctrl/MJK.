@@ -1,0 +1,67 @@
+
+[
+  {
+    "id": "mission_001",
+    "title": "آغاز فرمانروایی",
+    "description": "کشور خود را انتخاب کنید و وارد جهان بازی شوید.",
+    "type": "beginner",
+    "reward": 100,
+    "status": "available"
+  },
+  {
+    "id": "mission_002",
+    "title": "توسعه اقتصادی",
+    "description": "اولین کارخانه کشور خود را ایجاد کنید.",
+    "type": "economy",
+    "reward": 250,
+    "status": "available"
+  },
+  {
+    "id": "mission_003",
+    "title": "روابط دیپلماتیک",
+    "description": "با یک کشور دیگر ارتباط دیپلماتیک برقرار کنید.",
+    "type": "diplomacy",
+    "reward": 200,
+    "status": "available"
+  },
+  {
+    "id": "mission_004",
+    "title": "ورود به تجارت جهانی",
+    "description": "یک پیشنهاد قرارداد تجاری ثبت کنید.",
+    "type": "trade",
+    "reward": 300,
+    "status": "available"
+  },
+  {
+    "id": "mission_005",
+    "title": "قدرت صنعتی",
+    "description": "زیرساخت اقتصادی کشور خود را توسعه دهید.",
+    "type": "industry",
+    "reward": 500,
+    "status": "available"
+  },
+  {
+    "id": "mission_006",
+    "title": "دیپلماسی جهانی",
+    "description": "در فعالیت‌های سازمان ملل شرکت کنید.",
+    "type": "united_nations",
+    "reward": 400,
+    "status": "available"
+  },
+  {
+    "id": "mission_007",
+    "title": "ارتش آماده",
+    "description": "بخش نظامی کشور خود را توسعه دهید.",
+    "type": "military",
+    "reward": 350,
+    "status": "available"
+  },
+  {
+    "id": "mission_008",
+    "title": "فرمانروای بزرگ",
+    "description": "در اقتصاد، دیپلماسی و مدیریت کشور پیشرفت کنید.",
+    "type": "advanced",
+    "reward": 1000,
+    "status": "available"
+  }
+]
