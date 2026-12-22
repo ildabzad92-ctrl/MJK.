@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>ورود به MJK</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #101827;
+      color: white;
+      font-family: Tahoma, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      padding: 32px;
+      background: #192638;
+      border: 1px solid #35465d;
+      border-radius: 18px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #e9bd62;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #aebdd0;
+      line-height: 2;
+      margin-bottom: 25px;
+    }
+
+    label {
+      display: block;
+      margin: 17px 0 8px;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      background: #101827;
+      border: 1px solid #40516a;
+      border-radius: 9px;
+      color: white;
+      outline: none;
+      font-size: 15px;
+    }
+
+    input:focus {
+      border-color: #e9bd62;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 25px;
+      padding: 15px;
+      border: none;
+      border-radius: 9px;
+      background: #e9bd62;
+      color: #101827;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+    }
+
+    .message {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .links {
+      margin-top: 22px;
+      text-align: center;
+      color: #aebdd0;
+      font-size: 14px;
+    }
+
+    a {
+      color: #e9bd62;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <h1>ورود به MJK</h1>
+
+    <p class="subtitle">
+      دوباره به جهان قدرت‌ها خوش آمدی.
+    </p>
+
+    <form id="loginForm">
+
+      <label for="username">نام کاربری یا ایمیل</label>
+
+      <input
+        id="username"
+        name="username"
+        type="text"
+        autocomplete="username"
+        placeholder="نام کاربری یا ایمیل"
+        required
+      >
+
+      <label for="password">رمز عبور</label>
+
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="رمز عبور"
+        required
+      >
+
+      <button id="submitButton" type="submit">
+        ورود به بازی
+      </button>
+
+      <p id="message" class="message" role="status"></p>
+
+    </form>
+
+    <div class="links">
+      حساب نداری؟
+      <a href="/register.html">ثبت‌نام کن</a>
+    </div>
+
+    <div class="links">
+      <a href="/">بازگشت به صفحه اصلی</a>
+    </div>
+
+  </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+    const button = document.getElementById("submitButton");
+
+    form.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+
+      message.textContent = "";
+      button.disabled = true;
+      button.textContent = "در حال ورود...";
+
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            username,
+            password
+          })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "ورود ناموفق بود.");
+        }
+
+        message.style.color = "#78e6a0";
+        message.textContent = "ورود موفق بود. در حال انتقال...";
+
+        setTimeout(() => {
+          window.location.href = "/game.html";
+        }, 800);
+
+      } catch (error) {
+        message.style.color = "#ff8585";
+        message.textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "ورود به بازی";
+      }
+    });
+  </script>
+
+</body>
+</html>
