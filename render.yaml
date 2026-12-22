@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: mjk-game
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    disk:
+      name: mjk-data
+      mountPath: /opt/render/project/data
+      sizeGB: 1
