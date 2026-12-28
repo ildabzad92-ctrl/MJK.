@@ -1,7 +1,8 @@
 
 /* =====================================================
    MJK - 3D Interactive Earth
-   قابلیت جدید کره زمین؛ بدون حذف امکانات قبلی بازی
+   نسخه اصلاح‌شده
+   حفظ امکانات قبلی + اصلاح نمایش کره
 ===================================================== */
 
 (() => {
@@ -24,32 +25,38 @@
     let previousPointer = { x: 0, y: 0 };
     let markers = [];
     let routes = [];
+    let initialized = false;
 
     function loadScript(url) {
         return new Promise((resolve, reject) => {
             const script = document.createElement("script");
             script.src = url;
+
             script.onload = resolve;
-            script.onerror = () => reject(
-                new Error("بارگذاری کتابخانه سه‌بعدی ناموفق بود.")
-            );
+
+            script.onerror = () => {
+                reject(new Error("بارگذاری Three.js ناموفق بود."));
+            };
+
             document.head.appendChild(script);
         });
     }
 
     async function init() {
+        if (initialized) return;
+
         const container = document.getElementById(
             CONFIG.containerId
         );
 
-        // تا زمانی که بخش کره به صفحه اضافه نشده،
-        // هیچ تغییری در صفحه اصلی ایجاد نمی‌شود.
         if (!container) return;
 
         try {
             if (!window.THREE) {
                 await loadScript(CONFIG.threeJsUrl);
             }
+
+            initialized = true;
 
             createScene(container);
             createEarth();
@@ -61,20 +68,21 @@
                 resize(container);
             });
 
-            animate();
-
-            // امکان اتصال اطلاعات بازی در مرحله بعد
             window.MJKGlobe = {
                 addMarker,
                 addRoute,
                 clearMarkers,
                 clearRoutes,
                 refresh: () => {
+                    resize(container);
                     createStars();
                 }
             };
 
+            animate();
+
         } catch (error) {
+            initialized = false;
             console.error("MJK Globe:", error);
 
             container.innerHTML =
@@ -107,8 +115,8 @@
         );
 
         renderer.setSize(
-            container.clientWidth,
-            container.clientHeight
+            container.clientWidth || 600,
+            container.clientHeight || 440
         );
 
         container.innerHTML = "";
@@ -146,43 +154,56 @@
 
         loader.load(
             CONFIG.textureUrl,
+
             texture => {
-                texture.colorSpace = THREE.SRGBColorSpace;
+                // سازگاری با نسخه‌های مختلف Three.js
+                if (THREE.SRGBColorSpace) {
+                    texture.colorSpace = THREE.SRGBColorSpace;
+                } else if (THREE.sRGBEncoding) {
+                    texture.encoding = THREE.sRGBEncoding;
+                }
 
                 const material = new THREE.MeshPhongMaterial({
                     map: texture,
                     shininess: 12
                 });
 
-                globe = new THREE.Mesh(geometry, material);
-                scene.add(globe);
-
-                addAtmosphere();
+                addEarthMesh(geometry, material);
             },
+
             undefined,
-            () => {
+
+            error => {
+                console.error("Earth texture failed:", error);
+
+                // نمایش کره حتی در صورت خطای دریافت تصویر
                 const material = new THREE.MeshPhongMaterial({
                     color: 0x1764a5,
-                    shininess: 25,
-                    wireframe: false
+                    shininess: 25
                 });
 
-                globe = new THREE.Mesh(geometry, material);
-                scene.add(globe);
-
-                addAtmosphere();
+                addEarthMesh(geometry, material);
             }
         );
     }
 
+    function addEarthMesh(geometry, material) {
+        if (globe) return;
+
+        globe = new THREE.Mesh(geometry, material);
+        scene.add(globe);
+
+        addAtmosphere();
+    }
+
     function addAtmosphere() {
-        const atmosphereGeometry = new THREE.SphereGeometry(
+        const geometry = new THREE.SphereGeometry(
             1.025,
             64,
             64
         );
 
-        const atmosphereMaterial = new THREE.MeshBasicMaterial({
+        const material = new THREE.MeshBasicMaterial({
             color: 0x238bff,
             transparent: true,
             opacity: 0.13,
@@ -190,8 +211,8 @@
         });
 
         const atmosphere = new THREE.Mesh(
-            atmosphereGeometry,
-            atmosphereMaterial
+            geometry,
+            material
         );
 
         scene.add(atmosphere);
@@ -233,6 +254,7 @@
             previousPointer.y = event.clientY;
 
             canvas.style.cursor = "grabbing";
+
             canvas.setPointerCapture(event.pointerId);
         });
 
@@ -289,7 +311,11 @@
     }
 
     // تبدیل مختصات جغرافیایی به موقعیت روی کره
-    function geoToVector(latitude, longitude, radius = 1.015) {
+    function geoToVector(
+        latitude,
+        longitude,
+        radius = 1.015
+    ) {
         const lat = THREE.MathUtils.degToRad(latitude);
         const lon = THREE.MathUtils.degToRad(longitude);
 
@@ -304,7 +330,11 @@
     function addMarker(data) {
         if (!globe || !data) return;
 
-        const { latitude, longitude, color = 0x35d7ff } = data;
+        const {
+            latitude,
+            longitude,
+            color = 0x35d7ff
+        } = data;
 
         if (
             !Number.isFinite(latitude) ||
@@ -321,7 +351,10 @@
             color
         });
 
-        const marker = new THREE.Mesh(geometry, material);
+        const marker = new THREE.Mesh(
+            geometry,
+            material
+        );
 
         marker.position.copy(
             geoToVector(latitude, longitude)
@@ -337,7 +370,9 @@
 
     // افزودن مسیر نمایشی بین دو نقطه
     function addRoute(data) {
-        if (!globe || !data) return;
+        if (!globe || !data || !data.from || !data.to) {
+            return;
+        }
 
         const start = geoToVector(
             data.from.latitude,
@@ -374,7 +409,10 @@
             opacity: 0.85
         });
 
-        const line = new THREE.Line(geometry, material);
+        const line = new THREE.Line(
+            geometry,
+            material
+        );
 
         globe.add(line);
         routes.push(line);
@@ -409,9 +447,20 @@
             globe.rotation.y += 0.0007;
         }
 
-        renderer.render(scene, camera);
+        if (renderer && scene && camera) {
+            renderer.render(scene, camera);
+        }
     }
 
-    document.addEventListener("DOMContentLoaded", init);
+    // اجرای صحیح در هر دو حالت بارگذاری صفحه
+    if (document.readyState === "loading") {
+        document.addEventListener(
+            "DOMContentLoaded",
+            init,
+            { once: true }
+        );
+    } else {
+        init();
+    }
 
 })();
