@@ -22,38 +22,20 @@ const DATA_DIR =
 
 process.env.DATA_DIR = DATA_DIR;
 
-if (process.env.NODE_ENV === "production" &&
-    !process.env.SESSION_SECRET) {
+// بررسی رمز نشست
+if (
+  process.env.NODE_ENV === "production" &&
+  !process.env.SESSION_SECRET
+) {
   throw new Error("SESSION_SECRET must be configured.");
 }
 
 const SESSION_SECRET =
-  process.env.SESSION_SECRET || "mjk-local-development-secret";
+  process.env.SESSION_SECRET ||
+  "mjk-local-development-secret";
 
+// ایجاد پوشه اطلاعات بدون تغییر فایل‌های موجود
 fs.mkdirSync(DATA_DIR, { recursive: true });
-
-const dataFiles = [
-  "users.json",
-  "countries.json",
-  "tribes.json",
-  "economy.json",
-  "missions.json",
-  "chats.json",
-  "diplomacy.json",
-  "world.json",
-  "ships.json",
-  "store.json",
-  "transactions.json",
-  "security.json"
-];
-
-for (const file of dataFiles) {
-  const filePath = path.join(DATA_DIR, file);
-
-  if (!fs.existsSync(filePath)) {
-    fs.writeFileSync(filePath, "[]", "utf8");
-  }
-}
 
 app.set("trust proxy", 1);
 
@@ -71,6 +53,7 @@ app.use(rateLimit({
   legacyHeaders: false
 }));
 
+// سیستم نشست کاربران
 const sessionMiddleware = session({
   secret: SESSION_SECRET,
   resave: false,
@@ -91,12 +74,15 @@ app.get("/api/status", (req, res) => {
     game: "MJK",
     name: "جهان قدرت‌ها",
     status: "online",
-    version: "1.0.0",
+    version: "1.1.0",
     message: "سرور بازی فعال است"
   });
 });
 
-// اتصال مسیرهای API
+// =====================================
+// تمام مسیرهای قبلی بازی
+// =====================================
+
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/profile", require("./routes/profile"));
 app.use("/api/countries", require("./routes/countries"));
@@ -112,21 +98,33 @@ app.use("/api/store", require("./routes/store"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/owner", require("./routes/owner"));
 
-// فایل‌های عمومی سایت
+// =====================================
+// بخش جدید جنگ سه‌بعدی
+// =====================================
+
+app.use("/api/war", require("./routes/war"));
+
+// فایل‌های سایت
 app.use(express.static(path.join(__dirname, "public")));
 
+// صفحه اصلی
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(
+    path.join(__dirname, "public", "index.html")
+  );
 });
 
-// مدیریت خطا
+// خطای مسیر ناموجود
 app.use((req, res) => {
   res.status(404).json({
     error: "مسیر موردنظر پیدا نشد."
   });
 });
 
-// اتصال نشست به Socket.IO
+// =====================================
+// اتصال Socket.IO
+// =====================================
+
 io.engine.use(sessionMiddleware);
 
 io.on("connection", socket => {
@@ -137,6 +135,7 @@ io.on("connection", socket => {
   });
 });
 
+// اجرای سرور
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`MJK server running on port ${PORT}`);
 });
