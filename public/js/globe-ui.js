@@ -18,7 +18,7 @@
 
         button.addEventListener("click", () => {
             if (typeof window.showSection === "function") {
-                window.showSection("globe");
+window.showSection("globe", button);
             }
         });
 
