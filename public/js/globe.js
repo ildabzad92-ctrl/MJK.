@@ -1,8 +1,7 @@
 
 /* =====================================================
    MJK - 3D Interactive Earth
-   نسخه اصلاح‌شده
-   حفظ امکانات قبلی + اصلاح نمایش کره
+   حفظ امکانات قبلی + مرز کشورها + تشخیص کلیک
 ===================================================== */
 
 (() => {
@@ -13,31 +12,88 @@
         textureUrl:
             "https://threejs.org/examples/textures/land_ocean_ice_cloud_2048.jpg",
         threeJsUrl:
-            "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+            "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+        geoJsonUrl:
+            "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson"
+    };
+
+    const COUNTRY_NAMES = {
+        "Iran": "ایران",
+        "Germany": "آلمان",
+        "France": "فرانسه",
+        "Japan": "ژاپن",
+        "China": "چین",
+        "Russia": "روسیه",
+        "United States of America": "آمریکا",
+        "United States": "آمریکا",
+        "United Kingdom": "بریتانیا",
+        "Turkey": "ترکیه",
+        "Türkiye": "ترکیه",
+        "Saudi Arabia": "عربستان سعودی",
+        "India": "هند",
+        "Italy": "ایتالیا",
+        "Canada": "کانادا",
+        "Brazil": "برزیل",
+        "Australia": "استرالیا",
+        "South Korea": "کره جنوبی",
+        "Egypt": "مصر",
+        "Pakistan": "پاکستان",
+        "United Arab Emirates": "امارات متحده عربی",
+        "Azerbaijan": "آذربایجان"
+    };
+
+    const COUNTRY_IDS = {
+        "ایران": "country_001",
+        "آلمان": "country_002",
+        "فرانسه": "country_003",
+        "ژاپن": "country_004",
+        "چین": "country_005",
+        "روسیه": "country_006",
+        "آمریکا": "country_007",
+        "بریتانیا": "country_008",
+        "ترکیه": "country_009",
+        "عربستان سعودی": "country_010",
+        "هند": "country_011",
+        "ایتالیا": "country_012",
+        "کانادا": "country_013",
+        "برزیل": "country_014",
+        "استرالیا": "country_015",
+        "کره جنوبی": "country_016",
+        "مصر": "country_017",
+        "پاکستان": "country_018",
+        "امارات متحده عربی": "country_019",
+        "آذربایجان": "country_020"
     };
 
     let scene;
     let camera;
     let renderer;
     let globe;
-    let animationFrame;
+
     let isDragging = false;
+    let pointerStart = null;
     let previousPointer = { x: 0, y: 0 };
+
     let markers = [];
     let routes = [];
+    let borderLines = [];
+
     let initialized = false;
+    let countryFeatures = [];
+    let gameCountries = [];
+    let countryClickHandler = null;
+
+    const raycaster = {
+        current: null
+    };
 
     function loadScript(url) {
         return new Promise((resolve, reject) => {
             const script = document.createElement("script");
             script.src = url;
-
             script.onload = resolve;
-
-            script.onerror = () => {
+            script.onerror = () =>
                 reject(new Error("بارگذاری Three.js ناموفق بود."));
-            };
-
             document.head.appendChild(script);
         });
     }
@@ -45,10 +101,7 @@
     async function init() {
         if (initialized) return;
 
-        const container = document.getElementById(
-            CONFIG.containerId
-        );
-
+        const container = document.getElementById(CONFIG.containerId);
         if (!container) return;
 
         try {
@@ -57,6 +110,8 @@
             }
 
             initialized = true;
+
+            raycaster.current = new THREE.Raycaster();
 
             createScene(container);
             createEarth();
@@ -76,9 +131,12 @@
                 refresh: () => {
                     resize(container);
                     createStars();
-                }
+                },
+                setCountries,
+                setCountryClickHandler
             };
 
+            loadCountryBoundaries();
             animate();
 
         } catch (error) {
@@ -126,13 +184,11 @@
         renderer.domElement.style.height = "100%";
         renderer.domElement.style.display = "block";
         renderer.domElement.style.cursor = "grab";
+        renderer.domElement.style.touchAction = "none";
 
-        const ambientLight = new THREE.AmbientLight(
-            0xffffff,
-            1.1
+        scene.add(
+            new THREE.AmbientLight(0xffffff, 1.1)
         );
-
-        scene.add(ambientLight);
 
         const sunLight = new THREE.DirectionalLight(
             0xffffff,
@@ -144,19 +200,13 @@
     }
 
     function createEarth() {
-        const geometry = new THREE.SphereGeometry(
-            1,
-            96,
-            96
-        );
-
+        const geometry = new THREE.SphereGeometry(1, 96, 96);
         const loader = new THREE.TextureLoader();
 
         loader.load(
             CONFIG.textureUrl,
 
             texture => {
-                // سازگاری با نسخه‌های مختلف Three.js
                 if (THREE.SRGBColorSpace) {
                     texture.colorSpace = THREE.SRGBColorSpace;
                 } else if (THREE.sRGBEncoding) {
@@ -176,7 +226,6 @@
             error => {
                 console.error("Earth texture failed:", error);
 
-                // نمایش کره حتی در صورت خطای دریافت تصویر
                 const material = new THREE.MeshPhongMaterial({
                     color: 0x1764a5,
                     shininess: 25
@@ -194,14 +243,14 @@
         scene.add(globe);
 
         addAtmosphere();
+
+        if (countryFeatures.length) {
+            drawCountryBorders();
+        }
     }
 
     function addAtmosphere() {
-        const geometry = new THREE.SphereGeometry(
-            1.025,
-            64,
-            64
-        );
+        const geometry = new THREE.SphereGeometry(1.025, 64, 64);
 
         const material = new THREE.MeshBasicMaterial({
             color: 0x238bff,
@@ -210,12 +259,7 @@
             side: THREE.BackSide
         });
 
-        const atmosphere = new THREE.Mesh(
-            geometry,
-            material
-        );
-
-        scene.add(atmosphere);
+        scene.add(new THREE.Mesh(geometry, material));
     }
 
     function createStars() {
@@ -250,6 +294,11 @@
         canvas.addEventListener("pointerdown", event => {
             isDragging = true;
 
+            pointerStart = {
+                x: event.clientX,
+                y: event.clientY
+            };
+
             previousPointer.x = event.clientX;
             previousPointer.y = event.clientY;
 
@@ -274,13 +323,30 @@
             previousPointer.y = event.clientY;
         });
 
-        canvas.addEventListener("pointerup", () => {
+        canvas.addEventListener("pointerup", event => {
+            if (!isDragging) return;
+
+            const moved = pointerStart
+                ? Math.hypot(
+                    event.clientX - pointerStart.x,
+                    event.clientY - pointerStart.y
+                )
+                : 0;
+
             isDragging = false;
             canvas.style.cursor = "grab";
+
+            // حرکت دادن کره به‌عنوان کلیک حساب نمی‌شود
+            if (moved < 7) {
+                detectCountryClick(event);
+            }
+
+            pointerStart = null;
         });
 
         canvas.addEventListener("pointercancel", () => {
             isDragging = false;
+            pointerStart = null;
             canvas.style.cursor = "grab";
         });
 
@@ -294,6 +360,240 @@
                 Math.min(6, camera.position.z)
             );
         }, { passive: false });
+    }
+
+    function detectCountryClick(event) {
+        if (!globe || !raycaster.current) return;
+
+        const canvas = renderer.domElement;
+        const rect = canvas.getBoundingClientRect();
+
+        const mouse = new THREE.Vector2(
+            ((event.clientX - rect.left) / rect.width) * 2 - 1,
+            -((event.clientY - rect.top) / rect.height) * 2 + 1
+        );
+
+        raycaster.current.setFromCamera(mouse, camera);
+
+        const hits = raycaster.current.intersectObject(globe);
+
+        if (!hits.length) return;
+
+        const localPoint = globe.worldToLocal(
+            hits[0].point.clone()
+        );
+
+        const radius = localPoint.length();
+
+        const latitude = THREE.MathUtils.radToDeg(
+            Math.asin(localPoint.y / radius)
+        );
+
+        const longitude = THREE.MathUtils.radToDeg(
+            Math.atan2(-localPoint.x, localPoint.z)
+        );
+
+        const feature = findCountryAt(longitude, latitude);
+
+        if (!feature) return;
+
+        const properties = feature.properties || {};
+
+        const englishName =
+            properties.ADMIN ||
+            properties.NAME ||
+            properties.name ||
+            "";
+
+        const persianName =
+            COUNTRY_NAMES[englishName] || englishName;
+
+        const gameCountry = gameCountries.find(country => {
+            return (
+                country.name === persianName ||
+                country.id === COUNTRY_IDS[persianName]
+            );
+        });
+
+        const countryInfo = {
+            id: gameCountry?.id || COUNTRY_IDS[persianName] || null,
+            name: gameCountry?.name || persianName,
+            flag: gameCountry?.flag || "",
+            capital: gameCountry?.capital || "",
+            ownerId: gameCountry?.ownerId ?? null,
+            englishName,
+            latitude,
+            longitude,
+            available: gameCountry
+                ? !gameCountry.ownerId
+                : null
+        };
+
+        if (typeof countryClickHandler === "function") {
+            countryClickHandler(countryInfo);
+        }
+
+        window.dispatchEvent(
+            new CustomEvent("mjk:countryclick", {
+                detail: countryInfo
+            })
+        );
+    }
+
+    async function loadCountryBoundaries() {
+        try {
+            const response = await fetch(CONFIG.geoJsonUrl);
+
+            if (!response.ok) {
+                throw new Error("دریافت مرز کشورها ناموفق بود.");
+            }
+
+            const data = await response.json();
+
+            countryFeatures = data.features || [];
+
+            if (globe) {
+                drawCountryBorders();
+            }
+
+        } catch (error) {
+            console.error("MJK Country Borders:", error);
+        }
+    }
+
+    function drawCountryBorders() {
+        if (!globe || !countryFeatures.length) return;
+
+        borderLines.forEach(line => {
+            globe.remove(line);
+            line.geometry.dispose();
+            line.material.dispose();
+        });
+
+        borderLines = [];
+
+        countryFeatures.forEach(feature => {
+            const geometry = feature.geometry;
+            if (!geometry) return;
+
+            const polygons =
+                geometry.type === "Polygon"
+                    ? [geometry.coordinates]
+                    : geometry.type === "MultiPolygon"
+                        ? geometry.coordinates
+                        : [];
+
+            polygons.forEach(polygon => {
+                polygon.forEach(ring => {
+                    const points = ring.map(point =>
+                        geoToVector(point[1], point[0], 1.003)
+                    );
+
+                    if (points.length < 2) return;
+
+                    const lineGeometry =
+                        new THREE.BufferGeometry().setFromPoints(points);
+
+                    const lineMaterial =
+                        new THREE.LineBasicMaterial({
+                            color: 0x8bcfff,
+                            transparent: true,
+                            opacity: 0.65
+                        });
+
+                    const line = new THREE.Line(
+                        lineGeometry,
+                        lineMaterial
+                    );
+
+                    globe.add(line);
+                    borderLines.push(line);
+                });
+            });
+        });
+    }
+
+    function findCountryAt(longitude, latitude) {
+        for (const feature of countryFeatures) {
+            const geometry = feature.geometry;
+            if (!geometry) continue;
+
+            const polygons =
+                geometry.type === "Polygon"
+                    ? [geometry.coordinates]
+                    : geometry.type === "MultiPolygon"
+                        ? geometry.coordinates
+                        : [];
+
+            for (const polygon of polygons) {
+                if (!polygon.length) continue;
+
+                const insideOuter = pointInRing(
+                    longitude,
+                    latitude,
+                    polygon[0]
+                );
+
+                if (!insideOuter) continue;
+
+                let insideHole = false;
+
+                for (let i = 1; i < polygon.length; i++) {
+                    if (
+                        pointInRing(
+                            longitude,
+                            latitude,
+                            polygon[i]
+                        )
+                    ) {
+                        insideHole = true;
+                        break;
+                    }
+                }
+
+                if (!insideHole) return feature;
+            }
+        }
+
+        return null;
+    }
+
+    function pointInRing(longitude, latitude, ring) {
+        let inside = false;
+
+        for (
+            let i = 0, j = ring.length - 1;
+            i < ring.length;
+            j = i++
+        ) {
+            const xi = ring[i][0];
+            const yi = ring[i][1];
+            const xj = ring[j][0];
+            const yj = ring[j][1];
+
+            const crosses =
+                (yi > latitude) !== (yj > latitude) &&
+                longitude <
+                    ((xj - xi) * (latitude - yi)) /
+                    ((yj - yi) || 0.0000001) + xi;
+
+            if (crosses) inside = !inside;
+        }
+
+        return inside;
+    }
+
+    function setCountries(countries) {
+        gameCountries = Array.isArray(countries)
+            ? countries
+            : [];
+    }
+
+    function setCountryClickHandler(callback) {
+        countryClickHandler =
+            typeof callback === "function"
+                ? callback
+                : null;
     }
 
     function resize(container) {
@@ -310,7 +610,6 @@
         renderer.setSize(width, height);
     }
 
-    // تبدیل مختصات جغرافیایی به موقعیت روی کره
     function geoToVector(
         latitude,
         longitude,
@@ -326,7 +625,6 @@
         );
     }
 
-    // افزودن نشانگر کشور یا نقطه روی نقشه
     function addMarker(data) {
         if (!globe || !data) return;
 
@@ -351,10 +649,7 @@
             color
         });
 
-        const marker = new THREE.Mesh(
-            geometry,
-            material
-        );
+        const marker = new THREE.Mesh(geometry, material);
 
         marker.position.copy(
             geoToVector(latitude, longitude)
@@ -368,7 +663,6 @@
         return marker;
     }
 
-    // افزودن مسیر نمایشی بین دو نقطه
     function addRoute(data) {
         if (!globe || !data || !data.from || !data.to) {
             return;
@@ -409,10 +703,7 @@
             opacity: 0.85
         });
 
-        const line = new THREE.Line(
-            geometry,
-            material
-        );
+        const line = new THREE.Line(geometry, material);
 
         globe.add(line);
         routes.push(line);
@@ -441,7 +732,7 @@
     }
 
     function animate() {
-        animationFrame = requestAnimationFrame(animate);
+        requestAnimationFrame(animate);
 
         if (globe && !isDragging) {
             globe.rotation.y += 0.0007;
@@ -452,7 +743,6 @@
         }
     }
 
-    // اجرای صحیح در هر دو حالت بارگذاری صفحه
     if (document.readyState === "loading") {
         document.addEventListener(
             "DOMContentLoaded",
