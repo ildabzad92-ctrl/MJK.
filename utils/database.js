@@ -18,7 +18,36 @@ const DEFAULT_DATA = {
   "ships.json": [],
   "store.json": [],
   "transactions.json": [],
-  "security.json": []
+  "security.json": [],
+  "war.json": {
+    "warSystem": {
+      "enabled": true,
+      "season": 1,
+      "status": "active"
+    },
+    "operations": [],
+    "transports": [],
+    "airUnits": [],
+    "navalUnits": [],
+    "groundUnits": [],
+    "defenseSystems": [],
+    "alliances": [],
+    "battles": [],
+    "events": [],
+    "reports": [],
+    "settings": {
+      "showCountryBorders": true,
+      "showTransportRoutes": true,
+      "showAircraft": true,
+      "showShips": true,
+      "showGroundUnits": true,
+      "showDefenseStatus": true,
+      "allowAirTransport": true,
+      "allowSeaTransport": true,
+      "allowAbstractInterception": true
+    },
+    "lastUpdated": null
+  }
 };
 
 const writeQueues = new Map();
