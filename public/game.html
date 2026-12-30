@@ -150,6 +150,35 @@ label{font-size:13px;color:var(--muted)}
 .item small{color:var(--muted)}
 .empty{color:var(--muted);font-size:13px;line-height:2}
 .footer{text-align:center;color:#718096;font-size:12px;padding:25px}
+
+.group-card{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+  margin-bottom:12px;
+}
+.group-title{
+  color:var(--gold);
+  font-size:16px;
+  margin-bottom:10px;
+}
+.group-description{
+  color:var(--muted);
+  font-size:13px;
+  line-height:2;
+}
+.group-meta{
+  color:var(--muted);
+  font-size:12px;
+  margin:10px 0;
+}
+.verified{
+  color:var(--green);
+  font-size:12px;
+  margin-right:5px;
+}
+
 @media(max-width:850px){
  .layout{display:block}
  .sidebar{width:100%;padding:12px}
@@ -179,7 +208,7 @@ label{font-size:13px;color:var(--muted)}
   <nav class="nav">
     <button class="active" onclick="showSection('home',this)">🏠 داشبورد</button>
     <button onclick="showSection('country',this)">🌍 کشور من</button>
-    <button onclick="showSection('tribes',this)">⚔️ قبیله‌ها</button>
+    <button onclick="showSection('tribes',this)">🚩 گروهک‌ها</button>
     <button onclick="showSection('economy',this)">🏭 اقتصاد</button>
     <button onclick="showSection('missions',this)">🎯 مأموریت‌ها</button>
     <button onclick="showSection('profile',this)">👤 پروفایل</button>
@@ -215,7 +244,7 @@ label{font-size:13px;color:var(--muted)}
       <strong id="countryStat">نداری</strong>
     </div>
     <div class="stat">
-      <small>قبیله من</small>
+      <small>گروهک من</small>
       <strong id="tribeStat">نداری</strong>
     </div>
     <div class="stat">
@@ -238,8 +267,8 @@ label{font-size:13px;color:var(--muted)}
         <button class="btn" onclick="showSection('economy')">ورود</button>
       </div>
       <div class="card">
-        <h3>⚔️ قبیله‌ها</h3>
-        <p>یک قبیله پیدا کن و به آن ملحق شو.</p>
+        <h3>🚩 گروهک‌ها</h3>
+        <p>یک گروهک انتخاب کن و به آن ملحق شو.</p>
         <button class="btn" onclick="showSection('tribes')">ورود</button>
       </div>
       <div class="card">
@@ -271,7 +300,10 @@ label{font-size:13px;color:var(--muted)}
 
 <section id="tribes" class="section hidden">
   <div class="panel">
-    <h2 class="section-title">⚔️ قبیله‌های جهان</h2>
+    <h2 class="section-title">🚩 گروهک‌های جهان</h2>
+    <p class="empty">
+      گروهک موردنظر خود را انتخاب کن. هر بازیکن فقط می‌تواند عضو یک گروهک باشد.
+    </p>
     <div id="tribeList" class="empty">در حال بارگذاری...</div>
   </div>
 </section>
@@ -370,11 +402,13 @@ function showSection(id,button) {
   document.querySelectorAll(".section").forEach(section=>{
     section.classList.add("hidden");
   });
+
   $(id).classList.remove("hidden");
 
   document.querySelectorAll(".nav button").forEach(item=>{
     item.classList.remove("active");
   });
+
   if(button) button.classList.add("active");
 
   if(id==="country") loadCountries();
@@ -439,13 +473,17 @@ async function loadCountries() {
 
 async function selectCountry() {
   const countryId=$("countrySelect").value;
-  if(!countryId) return message("countryMessage","ابتدا یک کشور انتخاب کن.");
+
+  if(!countryId) {
+    return message("countryMessage","ابتدا یک کشور انتخاب کن.");
+  }
 
   try {
     const result=await api("/api/countries/select",{
       method:"POST",
       body:JSON.stringify({countryId})
     });
+
     message("countryMessage",result.message||"کشور انتخاب شد.",true);
     await loadUser();
     await loadCountries();
@@ -454,47 +492,75 @@ async function selectCountry() {
   }
 }
 
+// دریافت و نمایش گروهک‌ها
 async function loadTribes() {
   try {
     const result=await api("/api/tribes");
-    tribes=result.tribes||[];
+    tribes=result.groups||result.tribes||[];
+
     const list=$("tribeList");
     list.innerHTML="";
 
     if(!tribes.length) {
-      list.textContent="هنوز قبیله‌ای ساخته نشده است.";
+      list.textContent="هنوز گروهکی وجود ندارد.";
       return;
     }
 
-    tribes.forEach(tribe=>{
+    tribes.forEach(group=>{
       const card=document.createElement("div");
-      card.className="item";
+      card.className="group-card";
 
-      const title=document.createElement("strong");
-      title.textContent=tribe.name;
+      const title=document.createElement("div");
+      title.className="group-title";
+      title.textContent=(group.symbol||"🚩")+" "+group.name;
 
-      const desc=document.createElement("small");
-      desc.textContent=(tribe.description||"بدون توضیحات")+
-        " | اعضا: "+number(tribe.memberCount);
+      if(group.verified) {
+        const verified=document.createElement("span");
+        verified.className="verified";
+        verified.textContent=" ✔ تأیید شده";
+        title.appendChild(verified);
+      }
 
-      card.append(title,desc);
+      const desc=document.createElement("div");
+      desc.className="group-description";
+      desc.textContent=group.description||"بدون توضیحات";
 
-      if(!currentUser.tribeId) {
+      const meta=document.createElement("div");
+      meta.className="group-meta";
+      meta.textContent=
+        "اعضا: "+number(group.memberCount)+
+        " از "+number(group.capacity||50)+
+        " | سطح: "+number(group.level||1);
+
+      card.append(title,desc,meta);
+
+      if(!currentUser) {
+        const info=document.createElement("p");
+        info.className="empty";
+        info.textContent="برای عضویت ابتدا وارد حساب خود شو.";
+        card.appendChild(info);
+      } else if(!currentUser.tribeId && !currentUser.countryId) {
         const btn=document.createElement("button");
         btn.className="btn";
-        btn.textContent="عضویت در قبیله";
-        btn.style.marginTop="12px";
-        btn.onclick=()=>joinTribe(tribe.id);
+        btn.textContent="عضویت در گروهک";
+        btn.style.marginTop="10px";
+        btn.onclick=()=>joinTribe(group.id);
         card.appendChild(btn);
-      } else if(currentUser.tribeId===tribe.id) {
+      } else if(currentUser.tribeId===group.id) {
         const tag=document.createElement("p");
         tag.className="success";
-        tag.textContent="قبیله فعلی شما";
+        tag.textContent="گروهک فعلی شما";
         card.appendChild(tag);
+      } else if(currentUser.countryId) {
+        const info=document.createElement("p");
+        info.className="empty";
+        info.textContent="برای عضویت در گروهک باید کشور نداشته باشی.";
+        card.appendChild(info);
       }
 
       list.appendChild(card);
     });
+
   } catch(error) {
     $("tribeList").textContent=error.message;
   }
@@ -506,9 +572,11 @@ async function joinTribe(tribeId) {
       method:"POST",
       body:JSON.stringify({tribeId})
     });
+
     alert(result.message||"عضویت انجام شد.");
     await loadUser();
     await loadTribes();
+
   } catch(error) {
     alert(error.message);
   }
@@ -531,10 +599,13 @@ async function loadEconomy() {
     values.forEach(([name,value])=>{
       const row=document.createElement("div");
       row.className="item";
+
       const strong=document.createElement("strong");
       strong.textContent=name;
+
       const small=document.createElement("small");
       small.textContent=value;
+
       row.append(strong,small);
       $("economyInfo").appendChild(row);
     });
@@ -547,6 +618,7 @@ async function loadEconomy() {
       row.textContent="🏭 "+factory.name+" — سطح "+number(factory.level);
       $("economyInfo").appendChild(row);
     });
+
   } catch(error) {
     $("economyInfo").textContent=error.message;
   }
@@ -561,9 +633,11 @@ async function createFactory() {
       method:"POST",
       body:JSON.stringify({name,type})
     });
+
     message("factoryMessage",result.message||"کارخانه ساخته شد.",true);
     $("factoryName").value="";
     loadEconomy();
+
   } catch(error) {
     message("factoryMessage",error.message);
   }
@@ -577,8 +651,10 @@ async function changeTax() {
       method:"PATCH",
       body:JSON.stringify({taxRate})
     });
+
     message("taxMessage",result.message||"مالیات تغییر کرد.",true);
     loadEconomy();
+
   } catch(error) {
     message("taxMessage",error.message);
   }
@@ -615,10 +691,11 @@ async function loadMissions() {
       btn.style.marginTop="12px";
       btn.textContent="دریافت مأموریت";
       btn.onclick=()=>startMission(mission.id);
-      card.appendChild(btn);
 
+      card.appendChild(btn);
       list.appendChild(card);
     });
+
   } catch(error) {
     $("missionList").textContent=error.message;
   }
@@ -630,8 +707,10 @@ async function startMission(id) {
       method:"POST",
       body:JSON.stringify({})
     });
+
     alert(result.message||"مأموریت دریافت شد.");
     loadMissions();
+
   } catch(error) {
     alert(error.message);
   }
@@ -655,13 +734,17 @@ async function loadProfile() {
     values.forEach(([name,value])=>{
       const row=document.createElement("div");
       row.className="item";
+
       const title=document.createElement("strong");
       title.textContent=name;
+
       const detail=document.createElement("small");
       detail.textContent=value??"—";
+
       row.append(title,detail);
       $("profileInfo").appendChild(row);
     });
+
   } catch(error) {
     $("profileInfo").textContent=error.message;
   }
@@ -678,7 +761,9 @@ async function logout() {
 
 loadUser();
 </script>
-  <script src="/js/globe-ui.js"></script>
-  <script src="/js/world-market.js"></script>
+
+<script src="/js/globe-ui.js"></script>
+<script src="/js/world-market.js"></script>
+
 </body>
 </html>
