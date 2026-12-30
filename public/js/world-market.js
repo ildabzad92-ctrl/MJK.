@@ -3,9 +3,7 @@
   "use strict";
 
   const $ = id => document.getElementById(id);
-
-  const number = value =>
-    Number(value || 0).toLocaleString("fa-IR");
+  const number = value => Number(value || 0).toLocaleString("fa-IR");
 
   async function api(url, options = {}) {
     const response = await fetch(url, {
@@ -20,9 +18,7 @@
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(
-        data.message || data.error || "ارتباط با سرور برقرار نشد."
-      );
+      throw new Error(data.message || data.error || "ارتباط با سرور برقرار نشد.");
     }
 
     return data;
@@ -57,7 +53,7 @@
       }
       .wm-price {
         color:#e9bd62;
-        font-size:27px;
+        font-size:25px;
         font-weight:bold;
         margin:12px 0;
       }
@@ -69,10 +65,30 @@
         margin:4px;
         font-size:12px;
       }
-      .wm-open { color:#64d69a; }
-      .wm-closed { color:#ff8585; }
+      .wm-button {
+        width:100%;
+        border:0;
+        border-radius:8px;
+        padding:11px;
+        margin-top:12px;
+        background:#d5a846;
+        color:#172235;
+        font-weight:bold;
+        cursor:pointer;
+      }
+      .wm-button:disabled {
+        opacity:.5;
+        cursor:not-allowed;
+      }
+      .wm-message {
+        margin-top:10px;
+        font-size:13px;
+        line-height:1.9;
+      }
       .wm-error { color:#ff8585; }
       .wm-success { color:#64d69a; }
+      .wm-open { color:#64d69a; }
+      .wm-closed { color:#ff8585; }
     `;
     document.head.appendChild(style);
   }
@@ -106,8 +122,9 @@
         <div class="panel">
           <h2 class="section-title">🌍 کشورهای جهان</h2>
           <p class="empty">
-            فهرست کشورها، وضعیت مالکیت و منابع هر کشور
+            فهرست ۷۰ کشور، وضعیت مالکیت، منابع و امکانات
           </p>
+          <div id="worldCountriesMessage" class="wm-message"></div>
           <div id="worldCountriesList" class="wm-grid">
             در حال دریافت کشورها...
           </div>
@@ -129,16 +146,8 @@
         <div class="panel">
           <h2 class="section-title">خرید نفت برای کشور</h2>
           <label for="oilQuantity">مقدار نفت</label>
-          <input
-            id="oilQuantity"
-            type="number"
-            min="1"
-            max="100000"
-            value="100"
-          >
-          <button class="btn" id="buyOilButton">
-            خرید نفت
-          </button>
+          <input id="oilQuantity" type="number" min="1" max="100000" value="100">
+          <button class="btn" id="buyOilButton">خرید نفت</button>
           <div id="oilBuyMessage" class="message"></div>
         </div>
       `;
@@ -170,11 +179,44 @@
     }
   }
 
+  async function selectCountry(countryId, button, message) {
+    if (!confirm("آیا مطمئنی می‌خواهی این کشور را انتخاب کنی؟")) {
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "در حال ثبت...";
+
+    try {
+      const result = await api("/api/countries/select", {
+        method: "POST",
+        body: JSON.stringify({ countryId })
+      });
+
+      message.className = "wm-message wm-success";
+      message.textContent =
+        result.message || "کشور با موفقیت انتخاب شد.";
+
+      button.textContent = "انتخاب شد";
+
+      await loadWorldCountries();
+
+    } catch (error) {
+      message.className = "wm-message wm-error";
+      message.textContent = error.message;
+
+      button.disabled = false;
+      button.textContent = "انتخاب کشور";
+    }
+  }
+
   async function loadWorldCountries() {
     const container = $("worldCountriesList");
+    const message = $("worldCountriesMessage");
     if (!container) return;
 
     container.textContent = "در حال دریافت کشورها...";
+    if (message) message.textContent = "";
 
     try {
       const result = await api("/api/countries");
@@ -192,24 +234,21 @@
         card.className = "wm-card";
 
         const title = document.createElement("h3");
-        title.textContent =
-          (country.flag || "🌍") + " " + country.name;
+        title.textContent = (country.flag || "🌍") + " " + country.name;
 
         const owner = document.createElement("p");
         owner.className = "wm-muted";
         owner.textContent = country.ownerId
-          ? "وضعیت: دارای مالک"
-          : "وضعیت: آزاد";
+          ? "🔴 وضعیت: دارای مالک"
+          : "🟢 وضعیت: آزاد";
 
         const population = document.createElement("p");
         population.className = "wm-muted";
-        population.textContent =
-          "جمعیت: " + number(country.population);
+        population.textContent = "جمعیت: " + number(country.population);
 
         const power = document.createElement("p");
         power.className = "wm-muted";
-        power.textContent =
-          "قدرت: " + number(country.power);
+        power.textContent = "قدرت: " + number(country.power);
 
         const resources = document.createElement("p");
         resources.className = "wm-muted";
@@ -221,28 +260,71 @@
 
         const tags = document.createElement("div");
 
-        if (country.special) {
+        if (country.diamond) {
           const tag = document.createElement("span");
           tag.className = "wm-tag";
-          tag.textContent = "کشور ویژه";
+          tag.textContent = "💎 الماسی";
           tags.appendChild(tag);
         }
 
-        if (country.vip || country.requiresVip) {
+        if (country.vip) {
           const tag = document.createElement("span");
           tag.className = "wm-tag";
-          tag.textContent = "VIP";
+          tag.textContent = "⭐ VIP";
+          tags.appendChild(tag);
+        }
+
+        if (country.controlsStrait) {
+          const tag = document.createElement("span");
+          tag.className = "wm-tag";
+          tag.textContent = "🛢 دارای تنگه";
           tags.appendChild(tag);
         }
 
         if (country.hasOil) {
           const tag = document.createElement("span");
           tag.className = "wm-tag";
-          tag.textContent = "🛢 نفت‌خیز";
+          tag.textContent = "نفت‌خیز";
           tags.appendChild(tag);
         }
 
-        card.append(title, owner, population, power, resources, tags);
+        const price = document.createElement("p");
+        price.className = "wm-price";
+        price.textContent =
+          country.claimPriceToman > 0
+            ? number(country.claimPriceToman) + " تومان"
+            : "رایگان";
+
+        const actionMessage = document.createElement("div");
+        actionMessage.className = "wm-message";
+
+        const button = document.createElement("button");
+        button.className = "wm-button";
+
+        if (country.ownerId) {
+          button.textContent = "دارای مالک";
+          button.disabled = true;
+        } else if (Number(country.claimPriceToman || 0) > 0) {
+          button.textContent = "نیازمند پرداخت";
+          button.disabled = true;
+        } else {
+          button.textContent = "انتخاب کشور";
+          button.onclick = () =>
+            selectCountry(country.id, button, actionMessage);
+        }
+
+        card.append(
+          title,
+          owner,
+          population,
+          power,
+          resources,
+          tags,
+          price,
+          button,
+          actionMessage
+        );
+
         container.appendChild(card);
       });
 
@@ -259,7 +341,6 @@
 
     try {
       const market = await api("/api/oil");
-
       container.innerHTML = "";
 
       const summary = document.createElement("div");
@@ -286,9 +367,7 @@
       straits.innerHTML = "<h3>تنگه‌های دریایی</h3>";
       const straitValue = document.createElement("div");
       straitValue.className = "wm-price";
-      straitValue.textContent = number(
-        (market.straits || []).length
-      );
+      straitValue.textContent = number((market.straits || []).length);
       straits.appendChild(straitValue);
 
       summary.append(price, stock, straits);
@@ -314,10 +393,8 @@
           name.textContent = strait.name || "تنگه بدون نام";
 
           const status = document.createElement("p");
-          status.className =
-            strait.closed ? "wm-closed" : "wm-open";
-          status.textContent =
-            strait.closed ? "🔴 بسته" : "🟢 باز";
+          status.className = strait.closed ? "wm-closed" : "wm-open";
+          status.textContent = strait.closed ? "🔴 بسته" : "🟢 باز";
 
           card.append(name, status);
           list.appendChild(card);
@@ -346,8 +423,7 @@
 
     output.textContent = "";
 
-    if (!Number.isSafeInteger(quantity) ||
-        quantity < 1 || quantity > 100000) {
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
       output.textContent = "مقدار باید بین ۱ تا ۱۰۰۰۰۰ باشد.";
       output.className = "message wm-error";
       return;
