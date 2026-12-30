@@ -1,17 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101827">
-  <title>ثبت‌نام | MJK</title>
-
+  <title>ورود و ثبت‌نام | MJK</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       min-height: 100vh;
@@ -65,9 +61,7 @@
       font-size: 15px;
     }
 
-    input:focus {
-      border-color: #e9bd62;
-    }
+    input:focus { border-color: #e9bd62; }
 
     button {
       width: 100%;
@@ -105,21 +99,28 @@
       color: #e9bd62;
       text-decoration: none;
     }
+
+    .owner-note {
+      display: none;
+      color: #e9bd62;
+      background: #26364a;
+      padding: 12px;
+      border-radius: 9px;
+      margin-top: 15px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.8;
+    }
   </style>
 </head>
-
 <body>
-
   <main class="container">
-
-    <h1>ثبت‌نام در MJK</h1>
-
-    <p class="subtitle">
+    <h1>ورود به MJK</h1>
+    <p class="subtitle" id="subtitle">
       حساب خود را بساز و وارد جهان قدرت‌ها شو.
     </p>
 
     <form id="registerForm">
-
       <label for="username">نام کاربری</label>
       <input
         id="username"
@@ -133,57 +134,40 @@
         required
       >
 
-      <label for="displayName">نام نمایشی</label>
-      <input
-        id="displayName"
-        name="displayName"
-        type="text"
-        minlength="2"
-        maxlength="40"
-        placeholder="نام نمایشی شما"
-        required
-      >
+      <div id="normalFields">
+        <label for="displayName">نام نمایشی</label>
+        <input id="displayName" name="displayName"
+          type="text" minlength="2" maxlength="40"
+          placeholder="نام نمایشی شما" required>
 
-      <label for="email">ایمیل</label>
-      <input
-        id="email"
-        name="email"
-        type="email"
-        autocomplete="email"
-        placeholder="example@email.com"
-        required
-      >
+        <label for="email">ایمیل</label>
+        <input id="email" name="email" type="email"
+          autocomplete="email" placeholder="example@email.com" required>
+      </div>
 
       <label for="password">رمز عبور</label>
-      <input
-        id="password"
-        name="password"
-        type="password"
-        minlength="10"
-        maxlength="128"
+      <input id="password" name="password" type="password"
+        minlength="10" maxlength="128"
         autocomplete="new-password"
-        placeholder="حداقل ۱۰ کاراکتر"
-        required
-      >
+        placeholder="رمز عبور" required>
 
-      <label for="confirmPassword">تکرار رمز عبور</label>
-      <input
-        id="confirmPassword"
-        name="confirmPassword"
-        type="password"
-        minlength="10"
-        maxlength="128"
-        autocomplete="new-password"
-        placeholder="رمز عبور را دوباره وارد کن"
-        required
-      >
+      <div id="confirmField">
+        <label for="confirmPassword">تکرار رمز عبور</label>
+        <input id="confirmPassword" name="confirmPassword"
+          type="password" minlength="10" maxlength="128"
+          autocomplete="new-password"
+          placeholder="رمز را دوباره وارد کن" required>
+      </div>
+
+      <div class="owner-note" id="ownerNote">
+        ورود مالک اصلی بازی MJK
+      </div>
 
       <button id="submitButton" type="submit">
         ساخت حساب کاربری
       </button>
 
       <p id="message" class="message" role="status"></p>
-
     </form>
 
     <div class="links">
@@ -194,70 +178,118 @@
     <div class="links">
       <a href="/">بازگشت به صفحه اصلی</a>
     </div>
-
   </main>
 
   <script>
     const form = document.getElementById("registerForm");
-    const message = document.getElementById("message");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const normalFields = document.getElementById("normalFields");
+    const confirmField = document.getElementById("confirmField");
+    const confirmPassword = document.getElementById("confirmPassword");
+    const displayName = document.getElementById("displayName");
+    const email = document.getElementById("email");
+    const ownerNote = document.getElementById("ownerNote");
+    const subtitle = document.getElementById("subtitle");
     const button = document.getElementById("submitButton");
+    const message = document.getElementById("message");
+
+    function updateMode() {
+      const isOwner =
+        usernameInput.value.trim().toLowerCase() === "mjk";
+
+      normalFields.style.display = isOwner ? "none" : "block";
+      confirmField.style.display = isOwner ? "none" : "block";
+      ownerNote.style.display = isOwner ? "block" : "none";
+
+      displayName.required = !isOwner;
+      email.required = !isOwner;
+      confirmPassword.required = !isOwner;
+
+      subtitle.textContent = isOwner
+        ? "ورود به حساب مالک اصلی بازی."
+        : "حساب خود را بساز و وارد جهان قدرت‌ها شو.";
+
+      button.textContent = isOwner
+        ? "ورود به پنل مالک"
+        : "ساخت حساب کاربری";
+
+      passwordInput.autocomplete = isOwner
+        ? "current-password"
+        : "new-password";
+    }
+
+    usernameInput.addEventListener("input", updateMode);
 
     form.addEventListener("submit", async function(event) {
       event.preventDefault();
 
-      const username = document.getElementById("username").value.trim();
-      const displayName = document.getElementById("displayName").value.trim();
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const confirmPassword = document.getElementById("confirmPassword").value;
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+      const isOwner = username.toLowerCase() === "mjk";
 
       message.textContent = "";
 
-      if (password !== confirmPassword) {
-        message.textContent = "رمز عبور و تکرار آن یکسان نیستند.";
+      if (!isOwner && password !== confirmPassword.value) {
+        message.textContent =
+          "رمز عبور و تکرار آن یکسان نیستند.";
         message.style.color = "#ff8585";
         return;
       }
 
       button.disabled = true;
-      button.textContent = "در حال ثبت‌نام...";
+      button.textContent = "در حال بررسی...";
 
       try {
-        const response = await fetch("/api/auth/register", {
+        const endpoint = isOwner
+          ? "/api/auth/login"
+          : "/api/auth/register";
+
+        const body = isOwner
+          ? { username, password }
+          : {
+              username,
+              displayName: displayName.value.trim(),
+              email: email.value.trim(),
+              password
+            };
+
+        const response = await fetch(endpoint, {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({
-            username,
-            displayName,
-            email,
-            password
-          })
+          credentials: "same-origin",
+          body: JSON.stringify(body)
         });
 
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.message || "ثبت‌نام ناموفق بود.");
+          throw new Error(
+            result.message || result.error || "عملیات ناموفق بود."
+          );
         }
 
         message.style.color = "#78e6a0";
-        message.textContent = "حساب ساخته شد. در حال انتقال...";
+        message.textContent = isOwner
+          ? "ورود مالک موفق بود. در حال انتقال..."
+          : "حساب ساخته شد. در حال انتقال...";
 
         setTimeout(() => {
           window.location.href = "/game.html";
-        }, 1000);
+        }, 800);
 
       } catch (error) {
         message.style.color = "#ff8585";
         message.textContent = error.message;
       } finally {
         button.disabled = false;
-        button.textContent = "ساخت حساب کاربری";
+        updateMode();
       }
     });
-  </script>
 
+    updateMode();
+  </script>
 </body>
 </html>
