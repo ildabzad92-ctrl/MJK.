@@ -1,0 +1,363 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پنل مدیریت | MJK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1422;color:#f5f7fb;font-family:Tahoma,Arial,sans-serif}
+header{background:#111d30;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #2b3d56}
+h1{color:#e9bd62;font-size:22px;margin:0}
+main{max-width:1200px;margin:auto;padding:20px}
+button{border:0;border-radius:8px;padding:10px 15px;cursor:pointer;font:inherit;font-weight:bold}
+.primary{background:#e9bd62;color:#172033}
+.secondary{background:#293d58;color:white}
+.danger{background:#713b46;color:white}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px;margin:20px 0}
+.card,.panel{background:#152238;border:1px solid #2b3d56;border-radius:12px;padding:17px}
+.card small{color:#9eacc0}
+.card strong{display:block;color:#e9bd62;font-size:24px;margin-top:12px}
+.panel{margin:18px 0;overflow-x:auto}
+h2{font-size:17px;color:#e9bd62;margin:0 0 15px}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:right;padding:12px;border-bottom:1px solid #2b3d56;font-size:13px}
+th{color:#e9bd62}
+td{color:#dce5f0}
+.status{color:#64d69a}
+.muted{color:#9eacc0;line-height:2}
+.message{margin:15px 0;line-height:2}
+.error{color:#ff8585}
+.success{color:#64d69a}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.hidden{display:none!important}
+@media(max-width:600px){main{padding:12px}header{padding:15px}h1{font-size:18px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚙️ پنل مدیریت MJK</h1>
+    <div id="who" class="muted">در حال بررسی دسترسی...</div>
+  </div>
+  <div class="actions">
+    <button class="secondary" onclick="location.href='/game.html'">بازگشت به بازی</button>
+    <button class="danger" onclick="logout()">خروج</button>
+  </div>
+</header>
+
+<main>
+  <div id="message" class="message muted">در حال دریافت اطلاعات...</div>
+
+  <section id="dashboard" class="cards">
+    <div class="card"><small>کل بازیکنان</small><strong id="usersCount">۰</strong></div>
+    <div class="card"><small>کشورها</small><strong id="countriesCount">۰</strong></div>
+    <div class="card"><small>گروهک‌ها</small><strong id="groupsCount">۰</strong></div>
+    <div class="card"><small>تراکنش‌های در انتظار</small><strong id="pendingCount">۰</strong></div>
+    <div class="card"><small>حساب‌های مسدود</small><strong id="bannedCount">۰</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>👥 مدیریت کاربران</h2>
+    <button class="primary" onclick="loadUsers()">به‌روزرسانی کاربران</button>
+    <div id="usersTable" class="muted">در حال بارگذاری...</div>
+  </section>
+
+  <section class="panel">
+    <h2>💳 تراکنش‌های در انتظار</h2>
+    <button class="primary" onclick="loadTransactions()">به‌روزرسانی تراکنش‌ها</button>
+    <div id="transactionsTable" class="muted">در حال بارگذاری...</div>
+  </section>
+
+  <section id="ownerSection" class="panel hidden">
+    <h2>👑 امکانات مالک اصلی</h2>
+    <div id="ownerStats" class="muted">در حال دریافت آمار مالک...</div>
+    <h2 style="margin-top:22px">🛡️ مدیران و مسئولان</h2>
+    <button class="primary" onclick="loadManagers()">به‌روزرسانی مدیران</button>
+    <div id="managersTable" class="muted">در حال بارگذاری...</div>
+  </section>
+
+  <section class="panel">
+    <h2>📌 وضعیت پنل</h2>
+    <p class="muted">دسترسی‌ها توسط سرور بررسی می‌شوند. تغییر ظاهر صفحه به‌تنهایی دسترسی مدیریتی ایجاد نمی‌کند.</p>
+    <button class="secondary" onclick="loadAll()">🔄 به‌روزرسانی همه اطلاعات</button>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let currentUser=null;
+
+function showMessage(text,type="muted"){
+  $("message").textContent=text;
+  $("message").className="message "+type;
+}
+
+function fa(value){
+  return Number(value||0).toLocaleString("fa-IR");
+}
+
+async function api(url,options={}){
+  const response=await fetch(url,{
+    credentials:"same-origin",
+    ...options,
+    headers:{
+      ...(options.body?{"Content-Type":"application/json"}:{}),
+      ...(options.headers||{})
+    }
+  });
+
+  let data={};
+  try{data=await response.json()}catch{}
+
+  if(!response.ok){
+    throw new Error(data.error||data.message||"درخواست ناموفق بود.");
+  }
+  return data;
+}
+
+function cell(row,value){
+  const td=document.createElement("td");
+  td.textContent=value??"—";
+  row.appendChild(td);
+  return td;
+}
+
+function makeTable(headers,rows){
+  const table=document.createElement("table");
+  const thead=document.createElement("thead");
+  const tr=document.createElement("tr");
+
+  headers.forEach(header=>{
+    const th=document.createElement("th");
+    th.textContent=header;
+    tr.appendChild(th);
+  });
+
+  thead.appendChild(tr);
+  table.appendChild(thead);
+
+  const tbody=document.createElement("tbody");
+
+  rows.forEach(row=>tbody.appendChild(row));
+
+  if(!rows.length){
+    const tr=document.createElement("tr");
+    const td=document.createElement("td");
+    td.colSpan=headers.length;
+    td.textContent="موردی برای نمایش وجود ندارد.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  }
+
+  table.appendChild(tbody);
+  return table;
+}
+
+async function checkAccess(){
+  try{
+    const result=await api("/api/auth/me");
+    currentUser=result.user;
+
+    if(!["owner","admin"].includes(currentUser.role)){
+      throw new Error("حساب شما اجازه ورود به پنل مدیریت را ندارد.");
+    }
+
+    $("who").textContent=
+      "کاربر: "+currentUser.displayName+
+      " | نقش: "+(currentUser.role==="owner"?"مالک اصلی":"مدیر");
+
+    if(currentUser.role==="owner"){
+      $("ownerSection").classList.remove("hidden");
+    }
+
+    showMessage("دسترسی تأیید شد.","success");
+    await loadAll();
+
+  }catch(error){
+    showMessage(error.message,"error");
+    setTimeout(()=>location.href="/login.html",1800);
+  }
+}
+
+async function loadDashboard(){
+  const result=await api("/api/admin/dashboard");
+  const s=result.statistics||{};
+
+  $("usersCount").textContent=fa(s.totalUsers);
+  $("countriesCount").textContent=fa(s.totalCountries);
+  $("groupsCount").textContent=fa(s.totalTribes);
+  $("pendingCount").textContent=fa(s.pendingTransactions);
+  $("bannedCount").textContent=fa(s.bannedUsers);
+}
+
+async function loadUsers(){
+  try{
+    const result=await api("/api/admin/users");
+    const users=result.users||[];
+
+    const rows=users.map(user=>{
+      const tr=document.createElement("tr");
+
+      cell(tr,user.displayName);
+      cell(tr,user.username);
+      cell(tr,user.role);
+      cell(tr,user.status==="banned"?"مسدود":"فعال");
+
+      const td=document.createElement("td");
+      const actions=document.createElement("div");
+      actions.className="actions";
+
+      if(user.role!=="owner"){
+        const btn=document.createElement("button");
+
+        if(user.status==="banned"){
+          btn.className="primary";
+          btn.textContent="رفع مسدودیت";
+          btn.onclick=()=>changeBan(user.id,"unban");
+        }else{
+          btn.className="danger";
+          btn.textContent="مسدود کردن";
+          btn.onclick=()=>changeBan(user.id,"ban");
+        }
+
+        actions.appendChild(btn);
+      }else{
+        actions.textContent="مالک اصلی";
+      }
+
+      td.appendChild(actions);
+      tr.appendChild(td);
+      return tr;
+    });
+
+    $("usersTable").innerHTML="";
+    $("usersTable").appendChild(
+      makeTable(["نام نمایشی","نام کاربری","نقش","وضعیت","عملیات"],rows)
+    );
+
+  }catch(error){
+    $("usersTable").textContent=error.message;
+  }
+}
+
+async function changeBan(id,action){
+  const confirmText=action==="ban"
+    ?"این کاربر مسدود شود؟"
+    :"مسدودیت این کاربر برداشته شود؟";
+
+  if(!confirm(confirmText))return;
+
+  try{
+    const result=await api(
+      "/api/admin/users/"+encodeURIComponent(id)+"/"+action,
+      {method:"POST",body:JSON.stringify({})}
+    );
+
+    showMessage(result.message||"عملیات انجام شد.","success");
+    await loadUsers();
+    await loadDashboard();
+
+  }catch(error){
+    showMessage(error.message,"error");
+  }
+}
+
+async function loadTransactions(){
+  try{
+    const result=await api("/api/admin/transactions");
+    const transactions=result.transactions||[];
+
+    const rows=transactions.map(item=>{
+      const tr=document.createElement("tr");
+      cell(tr,item.productName);
+      cell(tr,item.userId);
+      cell(tr,fa(item.amount)+" "+(item.currency||""));
+      cell(tr,item.createdAt?new Date(item.createdAt).toLocaleString("fa-IR"):"—");
+      return tr;
+    });
+
+    $("transactionsTable").innerHTML="";
+    $("transactionsTable").appendChild(
+      makeTable(["محصول","شناسه کاربر","مبلغ","تاریخ"],rows)
+    );
+
+  }catch(error){
+    $("transactionsTable").textContent=error.message;
+  }
+}
+
+async function loadOwner(){
+  if(!currentUser||currentUser.role!=="owner")return;
+
+  try{
+    const result=await api("/api/owner/dashboard");
+    const s=result.statistics||{};
+
+    $("ownerStats").textContent=
+      "کاربرها: "+fa(s.users)+
+      " | کشورها: "+fa(s.countries)+
+      " | گروهک‌ها: "+fa(s.tribes)+
+      " | کل تراکنش‌ها: "+fa(s.transactions)+
+      " | پرداخت‌های در انتظار: "+fa(s.pendingPayments);
+
+  }catch(error){
+    $("ownerStats").textContent=error.message;
+  }
+}
+
+async function loadManagers(){
+  if(!currentUser||currentUser.role!=="owner")return;
+
+  try{
+    const result=await api("/api/owner/managers");
+    const managers=result.managers||[];
+
+    const rows=managers.map(manager=>{
+      const tr=document.createElement("tr");
+      cell(tr,manager.displayName);
+      cell(tr,manager.username);
+      cell(tr,manager.role);
+      return tr;
+    });
+
+    $("managersTable").innerHTML="";
+    $("managersTable").appendChild(
+      makeTable(["نام","نام کاربری","نقش"],rows)
+    );
+
+  }catch(error){
+    $("managersTable").textContent=error.message;
+  }
+}
+
+async function loadAll(){
+  try{
+    await Promise.all([
+      loadDashboard(),
+      loadUsers(),
+      loadTransactions(),
+      loadOwner(),
+      loadManagers()
+    ]);
+    showMessage("اطلاعات پنل به‌روزرسانی شد.","success");
+  }catch(error){
+    showMessage(error.message,"error");
+  }
+}
+
+async function logout(){
+  try{
+    await api("/api/auth/logout",{method:"POST"});
+    location.href="/login.html";
+  }catch(error){
+    showMessage(error.message,"error");
+  }
+}
+
+checkAccess();
+</script>
+</body>
+</html>
