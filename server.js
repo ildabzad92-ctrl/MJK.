@@ -1,4 +1,3 @@
-
 const express = require("express");
 const session = require("express-session");
 const helmet = require("helmet");
@@ -97,6 +96,12 @@ app.use("/api/military", require("./routes/military"));
 app.use("/api/store", require("./routes/store"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/owner", require("./routes/owner"));
+
+// =====================================
+// بازار جهانی نفت - بخش جدید
+// =====================================
+
+app.use("/api/oil", require("./routes/oil"));
 
 // =====================================
 // بخش جدید جنگ سه‌بعدی
