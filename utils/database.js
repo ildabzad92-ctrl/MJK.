@@ -11,6 +11,13 @@ const DEFAULT_DATA = {
   "countries.json": [],
   "tribes.json": [],
   "economy.json": [],
+  "oil-market.json": {
+    "price": 100,
+    "totalStock": 0,
+    "straits": [],
+    "transactions": [],
+    "lastUpdated": null
+  },
   "missions.json": [],
   "chats.json": [],
   "diplomacy.json": [],
