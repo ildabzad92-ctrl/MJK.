@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MJK | مدیریت بازار نفت</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#0b1422;
+  color:#f4f6fb;
+  font-family:Tahoma,Arial,sans-serif;
+}
+header{
+  padding:22px;
+  background:#14243a;
+  border-bottom:1px solid #34445c;
+}
+header h1{margin:0;color:#e9bd62;font-size:23px}
+header p{color:#aab7ca;font-size:13px}
+main{max-width:1050px;margin:auto;padding:20px}
+.panel{
+  background:#17263b;
+  border:1px solid #34445c;
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:18px;
+}
+h2{font-size:17px;color:#e9bd62;margin-top:0}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+}
+.stat{
+  background:#20334c;
+  border-radius:10px;
+  padding:16px;
+}
+.stat small{color:#aab7ca}
+.stat strong{
+  display:block;
+  color:#e9bd62;
+  font-size:23px;
+  margin-top:12px;
+}
+input{
+  width:100%;
+  padding:12px;
+  margin:8px 0 14px;
+  border:1px solid #40536e;
+  border-radius:8px;
+  background:#0e1a2b;
+  color:white;
+  font:inherit;
+}
+button{
+  padding:11px 15px;
+  border:0;
+  border-radius:8px;
+  background:#e9bd62;
+  color:#172033;
+  font-weight:bold;
+  cursor:pointer;
+  font:inherit;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#304762;color:white}
+.danger{background:#803f4b;color:white}
+.green{background:#287b58;color:white}
+.item{
+  padding:14px 0;
+  border-bottom:1px solid #34445c;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.item:last-child{border:0}
+.item small{display:block;color:#aab7ca;margin-top:7px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.message{margin-top:12px;font-size:13px;line-height:1.8}
+.success{color:#64d69a}
+.error{color:#ff8585}
+.empty{color:#aab7ca;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:12px 8px;text-align:right;border-bottom:1px solid #34445c}
+th{color:#e9bd62}
+a{color:#e9bd62;text-decoration:none}
+@media(max-width:600px){
+  .stats{grid-template-columns:1fr}
+  main{padding:12px}
+  .item{align-items:flex-start}
+  table{font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛢 مدیریت بازار نفت</h1>
+  <p>مرکز مدیریت اقتصادی جهان قدرت‌ها | MJK</p>
+  <a href="/game.html">بازگشت به بازی ←</a>
+</header>
+
+<main>
+
+  <section class="stats">
+    <div class="stat">
+      <small>قیمت فعلی نفت</small>
+      <strong id="price">—</strong>
+    </div>
+    <div class="stat">
+      <small>موجودی کل بازار</small>
+      <strong id="stock">—</strong>
+    </div>
+    <div class="stat">
+      <small>تنگه‌های بسته</small>
+      <strong id="closed">—</strong>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:18px">
+    <h2>وضعیت بازار</h2>
+    <div id="marketInfo" class="empty">در حال دریافت اطلاعات...</div>
+    <button class="secondary" onclick="loadMarket()">🔄 به‌روزرسانی اطلاعات</button>
+  </section>
+
+  <section class="panel">
+    <h2>➕ ثبت تنگه جدید</h2>
+
+    <label for="straitName">نام تنگه</label>
+    <input id="straitName" maxlength="60" placeholder="مثلاً تنگه نمونه">
+
+    <label for="straitId">شناسه انگلیسی (اختیاری)</label>
+    <input id="straitId" maxlength="40" placeholder="sample_strait">
+
+    <button onclick="addStrait()">ثبت تنگه</button>
+    <div id="addMessage" class="message"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🌊 مدیریت تنگه‌ها</h2>
+    <div id="straitList" class="empty">در حال دریافت تنگه‌ها...</div>
+  </section>
+
+  <section class="panel">
+    <h2>📋 آخرین معاملات نفت</h2>
+    <div id="transactions" class="empty">در حال دریافت معاملات...</div>
+  </section>
+
+  <div id="globalMessage" class="message"></div>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let market = null;
+let busy = false;
+
+function number(value){
+  return Number(value || 0).toLocaleString("fa-IR");
+}
+
+function showMessage(id,text,success=false){
+  const el=$(id);
+  el.textContent=text;
+  el.className="message "+(success?"success":"error");
+}
+
+async function api(url,options={}){
+  const response=await fetch(url,{
+    credentials:"same-origin",
+    ...options,
+    headers:{
+      ...(options.body?{"Content-Type":"application/json"}:{}),
+      ...(options.headers||{})
+    }
+  });
+
+  let data={};
+
+  try{
+    data=await response.json();
+  }catch{}
+
+  if(!response.ok){
+    if(response.status===401){
+      location.href="/login.html";
+    }
+
+    if(response.status===403){
+      throw new Error("دسترسی غیرمجاز؛ فقط مدیر بازی می‌تواند این صفحه را ببیند.");
+    }
+
+    throw new Error(data.error||data.message||"ارتباط با سرور ناموفق بود.");
+  }
+
+  return data;
+}
+
+async function loadMarket(){
+  try{
+    const data=await api("/api/admin/oil");
+    market=data;
+
+    $("price").textContent=number(data.price);
+    $("stock").textContent=number(data.totalStock);
+
+    const straits=data.straits||[];
+    const closed=straits.filter(item=>item.closed).length;
+
+    $("closed").textContent=number(closed);
+
+    $("marketInfo").textContent=
+      "تعداد کل تنگه‌ها: "+number(straits.length)+
+      " | آخرین تغییر: "+
+      (data.lastUpdated
+        ?new Date(data.lastUpdated).toLocaleString("fa-IR")
+        :"ثبت نشده");
+
+    renderStraits(straits);
+    renderTransactions(data.transactions||[]);
+
+  }catch(error){
+    showMessage("globalMessage",error.message);
+  }
+}
+
+function renderStraits(straits){
+  const list=$("straitList");
+  list.innerHTML="";
+
+  if(!straits.length){
+    list.textContent="هنوز تنگه‌ای ثبت نشده است.";
+    list.className="empty";
+    return;
+  }
+
+  list.className="";
+
+  straits.forEach(strait=>{
+    const item=document.createElement("div");
+    item.className="item";
+
+    const info=document.createElement("div");
+
+    const title=document.createElement("strong");
+    title.textContent="🌊 "+strait.name;
+
+    const detail=document.createElement("small");
+    detail.textContent=
+      "شناسه: "+strait.id+
+      " | وضعیت: "+(strait.closed?"بسته":"باز");
+
+    info.append(title,detail);
+
+    const actions=document.createElement("div");
+    actions.className="actions";
+
+    const toggle=document.createElement("button");
+    toggle.className=strait.closed?"green":"secondary";
+    toggle.textContent=strait.closed?"باز کردن":"بستن";
+    toggle.disabled=busy;
+    toggle.onclick=()=>changeStrait(strait.id,!strait.closed);
+
+    const remove=document.createElement("button");
+    remove.className="danger";
+    remove.textContent="حذف";
+    remove.disabled=busy;
+    remove.onclick=()=>deleteStrait(strait.id,strait.name);
+
+    actions.append(toggle,remove);
+    item.append(info,actions);
+    list.appendChild(item);
+  });
+}
+
+function renderTransactions(transactions){
+  const container=$("transactions");
+  container.innerHTML="";
+
+  if(!transactions.length){
+    container.textContent="هنوز معامله‌ای ثبت نشده است.";
+    container.className="empty";
+    return;
+  }
+
+  const table=document.createElement("table");
+
+  const head=document.createElement("tr");
+
+  ["نوع","شناسه کشور","مقدار","قیمت واحد","مبلغ کل"].forEach(name=>{
+    const th=document.createElement("th");
+    th.textContent=name;
+    head.appendChild(th);
+  });
+
+  const thead=document.createElement("thead");
+  thead.appendChild(head);
+  table.appendChild(thead);
+
+  const tbody=document.createElement("tbody");
+
+  transactions.slice().reverse().forEach(transaction=>{
+    const tr=document.createElement("tr");
+
+    const values=[
+      transaction.type==="buy"?"خرید":"معامله",
+      transaction.countryId||"—",
+      number(transaction.quantity),
+      number(transaction.unitPrice),
+      number(transaction.totalCost)
+    ];
+
+    values.forEach(value=>{
+      const td=document.createElement("td");
+      td.textContent=value;
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+  container.appendChild(table);
+}
+
+async function addStrait(){
+  if(busy)return;
+
+  const name=$("straitName").value.trim();
+  const id=$("straitId").value.trim();
+
+  if(name.length<2){
+    showMessage("addMessage","نام تنگه را درست وارد کن.");
+    return;
+  }
+
+  busy=true;
+
+  try{
+    const data=await api("/api/admin/oil/straits",{
+      method:"POST",
+      body:JSON.stringify({name,id})
+    });
+
+    showMessage("addMessage",data.message||"تنگه ثبت شد.",true);
+
+    $("straitName").value="";
+    $("straitId").value="";
+
+    await loadMarket();
+
+  }catch(error){
+    showMessage("addMessage",error.message);
+  }finally{
+    busy=false;
+  }
+}
+
+async function changeStrait(id,closed){
+  if(busy)return;
+
+  busy=true;
+
+  try{
+    const data=await api(
+      "/api/admin/oil/straits/"+encodeURIComponent(id),
+      {
+        method:"PATCH",
+        body:JSON.stringify({closed})
+      }
+    );
+
+    showMessage(
+      "globalMessage",
+      data.message||"وضعیت تنگه تغییر کرد.",
+      true
+    );
+
+    await loadMarket();
+
+  }catch(error){
+    showMessage("globalMessage",error.message);
+  }finally{
+    busy=false;
+  }
+}
+
+async function deleteStrait(id,name){
+  if(busy)return;
+
+  if(!confirm("تنگه «"+name+"» حذف شود؟"))return;
+
+  busy=true;
+
+  try{
+    const data=await api(
+      "/api/admin/oil/straits/"+encodeURIComponent(id),
+      {method:"DELETE"}
+    );
+
+    showMessage("globalMessage",data.message||"تنگه حذف شد.",true);
+
+    await loadMarket();
+
+  }catch(error){
+    showMessage("globalMessage",error.message);
+  }finally{
+    busy=false;
+  }
+}
+
+loadMarket();
+</script>
+
+</body>
+</html>
