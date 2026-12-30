@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -211,6 +210,7 @@ label{font-size:13px;color:var(--muted)}
     <button onclick="showSection('tribes',this)">🚩 گروهک‌ها</button>
     <button onclick="showSection('economy',this)">🏭 اقتصاد</button>
     <button onclick="showSection('missions',this)">🎯 مأموریت‌ها</button>
+    <button onclick="showSection('statements',this)">📜 بیانیه‌ها</button>
     <button onclick="showSection('profile',this)">👤 پروفایل</button>
   </nav>
 </aside>
@@ -347,6 +347,23 @@ label{font-size:13px;color:var(--muted)}
   </div>
 </section>
 
+<section id="statements" class="section hidden">
+  <div class="panel">
+    <h2 class="section-title">📜 بیانیه‌های رسمی سازمان ملل</h2>
+    <p class="empty">
+      آخرین بیانیه‌ها و اطلاعیه‌های منتشرشده سازمان ملل را در این بخش دنبال کن.
+    </p>
+
+    <button class="btn secondary" onclick="loadStatements()">
+      🔄 به‌روزرسانی بیانیه‌ها
+    </button>
+
+    <div id="statementList" class="empty" style="margin-top:20px">
+      در حال دریافت بیانیه‌ها...
+    </div>
+  </div>
+</section>
+
 <section id="profile" class="section hidden">
   <div class="panel">
     <h2 class="section-title">👤 پروفایل بازیکن</h2>
@@ -415,6 +432,7 @@ function showSection(id,button) {
   if(id==="tribes") loadTribes();
   if(id==="economy") loadEconomy();
   if(id==="missions") loadMissions();
+  if(id==="statements") loadStatements();
   if(id==="profile") loadProfile();
 }
 
@@ -581,7 +599,6 @@ async function joinTribe(tribeId) {
     alert(error.message);
   }
 }
-
 async function loadEconomy() {
   try {
     const result=await api("/api/economy");
@@ -698,6 +715,61 @@ async function loadMissions() {
 
   } catch(error) {
     $("missionList").textContent=error.message;
+  }
+}
+
+// دریافت بیانیه‌های رسمی سازمان ملل
+async function loadStatements() {
+  const list=$("statementList");
+  list.textContent="در حال دریافت بیانیه‌ها...";
+
+  try {
+    const result=await api("/api/un");
+    const statements=result.statements||[];
+
+    list.innerHTML="";
+
+    if(!statements.length) {
+      list.textContent="هنوز بیانیه‌ای منتشر نشده است.";
+      return;
+    }
+
+    statements
+      .slice()
+      .sort((a,b)=>
+        new Date(b.createdAt||0)-new Date(a.createdAt||0)
+      )
+      .forEach(statement=>{
+        const card=document.createElement("div");
+        card.className="group-card";
+
+        const title=document.createElement("div");
+        title.className="group-title";
+        title.textContent="📜 "+statement.title;
+
+        const content=document.createElement("div");
+        content.className="group-description";
+        content.style.whiteSpace="pre-wrap";
+        content.textContent=statement.content;
+
+        const date=document.createElement("div");
+        date.className="group-meta";
+
+        const createdAt=statement.createdAt
+          ? new Date(statement.createdAt)
+          : null;
+
+        date.textContent=
+          createdAt && !Number.isNaN(createdAt.getTime())
+            ? "تاریخ انتشار: "+createdAt.toLocaleString("fa-IR")
+            : "تاریخ انتشار ثبت نشده";
+
+        card.append(title,content,date);
+        list.appendChild(card);
+      });
+
+  } catch(error) {
+    list.textContent=error.message||"دریافت بیانیه‌ها ناموفق بود.";
   }
 }
 
