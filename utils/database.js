@@ -13,6 +13,13 @@ const SEED_COUNTRIES_PATH = path.join(
   "countries.json"
 );
 
+const SEED_GROUPS_PATH = path.join(
+  __dirname,
+  "..",
+  "seed",
+  "groups.json"
+);
+
 const DEFAULT_DATA = {
   "users.json": [],
   "countries.json": [],
@@ -84,9 +91,10 @@ function initializeDatabase() {
   }
 
   migrateCountriesFromSeed();
+  migrateGroupsFromSeed();
 }
 
-// افزودن کشورها بدون حذف مالکیت و اطلاعات قبلی
+// مهاجرت کشورها بدون حذف مالکیت و اطلاعات قبلی
 function migrateCountriesFromSeed() {
   try {
     if (!fs.existsSync(SEED_COUNTRIES_PATH)) {
@@ -139,7 +147,6 @@ function migrateCountriesFromSeed() {
     });
 
     // کشورهایی که در فهرست جدید نیستند حذف نمی‌شوند.
-    // فقط از فهرست انتخاب کشور خارج می‌شوند.
     for (const oldCountry of existingCountries) {
       if (!seedIds.has(oldCountry.id)) {
         migratedCountries.push({
@@ -169,6 +176,97 @@ function migrateCountriesFromSeed() {
     );
   } catch (error) {
     console.error("Countries migration error:", error.message);
+  }
+}
+
+// مهاجرت گروهک‌ها بدون حذف اعضا و اطلاعات قبلی
+function migrateGroupsFromSeed() {
+  try {
+    if (!fs.existsSync(SEED_GROUPS_PATH)) {
+      console.log("Groups seed file not found. Migration skipped.");
+      return;
+    }
+
+    const seedGroups = JSON.parse(
+      fs.readFileSync(SEED_GROUPS_PATH, "utf8")
+    );
+
+    if (!Array.isArray(seedGroups) || seedGroups.length !== 18) {
+      console.error("Groups seed must contain exactly 18 groups.");
+      return;
+    }
+
+    const groupsPath = path.join(DATA_DIR, "tribes.json");
+
+    const existingGroups = JSON.parse(
+      fs.readFileSync(groupsPath, "utf8")
+    );
+
+    if (!Array.isArray(existingGroups)) {
+      console.error("Existing groups data is invalid.");
+      return;
+    }
+
+    const existingById = new Map(
+      existingGroups.map(group => [group.id, group])
+    );
+
+    const seedIds = new Set(
+      seedGroups.map(group => group.id)
+    );
+
+    const migratedGroups = seedGroups.map(seedGroup => {
+      const existing = existingById.get(seedGroup.id);
+
+      return {
+        ...seedGroup,
+        ...(existing || {}),
+        id: seedGroup.id,
+        name: seedGroup.name,
+        symbol: seedGroup.symbol,
+        description: seedGroup.description,
+        members:
+          existing && Array.isArray(existing.members)
+            ? existing.members
+            : [],
+        ownerId: existing
+          ? (existing.ownerId ?? null)
+          : (seedGroup.ownerId ?? null),
+        leaderId: existing
+          ? (existing.leaderId ?? seedGroup.leaderId ?? null)
+          : (seedGroup.leaderId ?? null),
+        available: true
+      };
+    });
+
+    // گروهک‌های قدیمی حذف نمی‌شوند؛ فقط آرشیو می‌شوند.
+    for (const oldGroup of existingGroups) {
+      if (!seedIds.has(oldGroup.id)) {
+        migratedGroups.push({
+          ...oldGroup,
+          available: false
+        });
+      }
+    }
+
+    const oldContent = JSON.stringify(existingGroups);
+    const newContent = JSON.stringify(migratedGroups);
+
+    if (oldContent !== newContent) {
+      const temporaryPath = `${groupsPath}.migration.tmp`;
+
+      fs.writeFileSync(
+        temporaryPath,
+        JSON.stringify(migratedGroups, null, 2),
+        "utf8"
+      );
+
+      fs.renameSync(temporaryPath, groupsPath);
+    }
+
+    console.log("Groups migration completed: 18 groups loaded.");
+  } catch (error) {
+    console.error("Groups migration error:", error.message);
   }
 }
 
