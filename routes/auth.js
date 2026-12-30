@@ -5,6 +5,10 @@ const { readData, updateData } = require("../utils/database");
 
 const router = express.Router();
 
+// حساب مالک اصلی بازی
+const OWNER_USERNAME = "mjk";
+const OWNER_PASSWORD = "mjk123456789";
+
 function createId() {
   return crypto.randomUUID();
 }
@@ -25,7 +29,7 @@ function validatePassword(password) {
   );
 }
 
-// ثبت‌نام
+// ثبت‌نام بازیکنان
 router.post("/register", async (req, res) => {
   try {
     const { username, displayName, email, password } = req.body;
@@ -33,6 +37,12 @@ router.post("/register", async (req, res) => {
     const cleanUsername = normalizeUsername(username);
     const cleanEmail = normalizeEmail(email);
     const cleanDisplayName = String(displayName || "").trim();
+
+    if (cleanUsername === OWNER_USERNAME) {
+      return res.status(403).json({
+        message: "این نام کاربری رزرو شده است."
+      });
+    }
 
     if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) {
       return res.status(400).json({
@@ -133,8 +143,7 @@ router.post("/register", async (req, res) => {
     });
   }
 });
-
-// ورود
+// ورود کاربران و مالک اصلی
 router.post("/login", async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -149,41 +158,97 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const identifier = username.trim().toLowerCase();
-    const users = readData("users.json");
+    const identifier = normalizeUsername(username);
+    let users = readData("users.json");
+    let user;
 
-    const user = users.find(item =>
-      item.username === identifier ||
-      item.email === identifier
-    );
-
-    if (!user) {
-      return res.status(401).json({
-        message: "نام کاربری یا رمز عبور اشتباه است."
-      });
-    }
-
-    const validPassword = await bcrypt.compare(
-      password,
-      user.passwordHash
-    );
-
-    if (!validPassword) {
-      return res.status(401).json({
-        message: "نام کاربری یا رمز عبور اشتباه است."
-      });
-    }
-
-    await updateData("users.json", data => {
-      const target = data.find(item => item.id === user.id);
-
-      if (target) {
-        target.lastLogin = new Date().toISOString();
+    // ورود مالک اصلی
+    if (identifier === OWNER_USERNAME) {
+      if (password !== OWNER_PASSWORD) {
+        return res.status(401).json({
+          message: "نام کاربری یا رمز عبور اشتباه است."
+        });
       }
 
-      return data;
-    });
+      const passwordHash = await bcrypt.hash(
+        OWNER_PASSWORD,
+        12
+      );
 
+      await updateData("users.json", data => {
+        let owner = data.find(
+          item => item.username === OWNER_USERNAME
+        );
+
+        if (!owner) {
+          owner = {
+            id: createId(),
+            username: OWNER_USERNAME,
+            displayName: "MJK",
+            email: "mjk-owner@local.invalid",
+            passwordHash,
+            role: "owner",
+            vip: true,
+            countryId: null,
+            tribeId: null,
+            coins: 1000000,
+            createdAt: new Date().toISOString(),
+            lastLogin: null
+          };
+
+          data.push(owner);
+        } else {
+          owner.role = "owner";
+          owner.passwordHash = passwordHash;
+          owner.displayName = "MJK";
+          owner.vip = true;
+        }
+
+        owner.lastLogin = new Date().toISOString();
+        return data;
+      });
+
+      users = readData("users.json");
+
+      user = users.find(
+        item => item.username === OWNER_USERNAME
+      );
+
+    } else {
+      user = users.find(item =>
+        item.username === identifier ||
+        item.email === normalizeEmail(username)
+      );
+
+      if (!user) {
+        return res.status(401).json({
+          message: "نام کاربری یا رمز عبور اشتباه است."
+        });
+      }
+
+      const validPassword = await bcrypt.compare(
+        password,
+        user.passwordHash
+      );
+
+      if (!validPassword) {
+        return res.status(401).json({
+          message: "نام کاربری یا رمز عبور اشتباه است."
+        });
+      }
+
+      await updateData("users.json", data => {
+        const target = data.find(item => item.id === user.id);
+
+        if (target) {
+          target.lastLogin = new Date().toISOString();
+        }
+
+        return data;
+      });
+    }
+
+    // ساخت نشست جدید
     await new Promise((resolve, reject) => {
       req.session.regenerate(error => {
         if (error) reject(error);
