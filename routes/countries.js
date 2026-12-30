@@ -1,5 +1,5 @@
+
 const express = require("express");
-const crypto = require("crypto");
 const { readData, updateData } = require("../utils/database");
 
 const router = express.Router();
@@ -31,10 +31,12 @@ router.get("/", (req, res) => {
         special: country.special,
         vip: country.vip,
         ownerId: country.ownerId,
-        description: country.description
+        description: country.description,
+        claimPrice: country.claimPrice,
+        requiresVip: country.requiresVip,
+        hasOil: country.hasOil
       }))
     });
-
   } catch (error) {
     console.error(error);
 
@@ -60,7 +62,6 @@ router.get("/:id", (req, res) => {
     }
 
     res.json({ country });
-
   } catch (error) {
     console.error(error);
 
@@ -81,24 +82,7 @@ router.post("/select", requireLogin, async (req, res) => {
       });
     }
 
-    const users = readData("users.json");
     const countries = readData("countries.json");
-
-    const user = users.find(
-      item => item.id === req.session.userId
-    );
-
-    if (!user) {
-      return res.status(404).json({
-        message: "کاربر پیدا نشد."
-      });
-    }
-
-    if (user.countryId) {
-      return res.status(409).json({
-        message: "شما قبلاً یک کشور انتخاب کرده‌اید."
-      });
-    }
 
     const country = countries.find(
       item => item.id === countryId
@@ -112,14 +96,21 @@ router.post("/select", requireLogin, async (req, res) => {
 
     let selectedCountry = null;
 
-    // ثبت انتخاب با کنترل تغییرات هم‌زمان
     await updateData("users.json", async currentUsers => {
       const currentUser = currentUsers.find(
         item => item.id === req.session.userId
       );
 
-      if (!currentUser || currentUser.countryId) {
+      if (!currentUser) {
+        throw new Error("USER_NOT_FOUND");
+      }
+
+      if (currentUser.countryId) {
         throw new Error("USER_ALREADY_HAS_COUNTRY");
+      }
+
+      if (currentUser.tribeId) {
+        throw new Error("USER_ALREADY_HAS_TRIBE");
       }
 
       await updateData("countries.json", currentCountries => {
@@ -161,15 +152,24 @@ router.post("/select", requireLogin, async (req, res) => {
     console.error(error);
 
     const messages = {
+      USER_NOT_FOUND:
+        "کاربر پیدا نشد.",
       USER_ALREADY_HAS_COUNTRY:
         "شما قبلاً یک کشور انتخاب کرده‌اید.",
+      USER_ALREADY_HAS_TRIBE:
+        "شما عضو یک قبیله هستید و نمی‌توانید کشور بگیرید.",
       COUNTRY_ALREADY_OWNED:
         "این کشور قبلاً توسط بازیکن دیگری انتخاب شده است.",
       COUNTRY_NOT_FOUND:
         "کشور پیدا نشد."
     };
 
-    res.status(409).json({
+    const status =
+      error.message === "USER_NOT_FOUND" ? 404 :
+      error.message === "COUNTRY_NOT_FOUND" ? 404 :
+      409;
+
+    res.status(status).json({
       message: messages[error.message] || "انتخاب کشور ناموفق بود."
     });
   }
