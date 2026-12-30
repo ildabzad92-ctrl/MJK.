@@ -1,3 +1,4 @@
+
 const express = require("express");
 const { readData, updateData } = require("../utils/database");
 
@@ -30,7 +31,6 @@ router.get("/", (req, res) => {
         createdAt: tribe.createdAt
       }))
     });
-
   } catch (error) {
     console.error(error);
 
@@ -66,7 +66,6 @@ router.get("/:id", (req, res) => {
         createdAt: tribe.createdAt
       }
     });
-
   } catch (error) {
     console.error(error);
 
@@ -87,24 +86,7 @@ router.post("/join", requireLogin, async (req, res) => {
       });
     }
 
-    const users = readData("users.json");
     const tribes = readData("tribes.json");
-
-    const user = users.find(
-      item => item.id === req.session.userId
-    );
-
-    if (!user) {
-      return res.status(404).json({
-        message: "کاربر پیدا نشد."
-      });
-    }
-
-    if (user.tribeId) {
-      return res.status(409).json({
-        message: "شما قبلاً عضو یک قبیله شده‌اید."
-      });
-    }
 
     const tribe = tribes.find(
       item => item.id === tribeId
@@ -123,8 +105,16 @@ router.post("/join", requireLogin, async (req, res) => {
         item => item.id === req.session.userId
       );
 
-      if (!currentUser || currentUser.tribeId) {
+      if (!currentUser) {
+        throw new Error("USER_NOT_FOUND");
+      }
+
+      if (currentUser.tribeId) {
         throw new Error("USER_ALREADY_IN_TRIBE");
+      }
+
+      if (currentUser.countryId) {
+        throw new Error("USER_ALREADY_HAS_COUNTRY");
       }
 
       await updateData("tribes.json", currentTribes => {
@@ -170,15 +160,25 @@ router.post("/join", requireLogin, async (req, res) => {
     console.error(error);
 
     const messages = {
+      USER_NOT_FOUND:
+        "کاربر پیدا نشد.",
       USER_ALREADY_IN_TRIBE:
         "شما قبلاً عضو یک قبیله شده‌اید.",
+      USER_ALREADY_HAS_COUNTRY:
+        "شما کشور دارید و نمی‌توانید عضو قبیله شوید.",
       TRIBE_NOT_FOUND:
         "قبیله پیدا نشد.",
       ALREADY_MEMBER:
         "شما از قبل عضو این قبیله هستید."
     };
 
-    res.status(409).json({
+    const status =
+      error.message === "USER_NOT_FOUND" ||
+      error.message === "TRIBE_NOT_FOUND"
+        ? 404
+        : 409;
+
+    res.status(status).json({
       message: messages[error.message] || "عضویت ناموفق بود."
     });
   }
